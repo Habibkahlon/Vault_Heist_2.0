@@ -1,0 +1,15 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Build output
+bin/
+obj/
+x64/
+Debug/
+Release/
+
+# Runtime files written by the game (never committed)
+campaign_save.txt
+vault_settings.txt
