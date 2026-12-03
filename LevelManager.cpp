@@ -95,14 +95,14 @@ void LevelManager::loadLevel5_1()
 void LevelManager::loadLevel5_2()
 {
 	currentLevel = {"5.2", "Escape Capacity", "Push as much flow as possible from S to T.", 5, 2, 0, 7, 4, 1, -1};
-	graph.addVertex("S", 465, 470);
-	graph.addVertex("A", 645, 470);
-	graph.addVertex("B", 885, 470);
-	graph.addVertex("C", 760, 595);
-	graph.addVertex("D", 960, 595);
-	graph.addVertex("E", 560, 345);
-	graph.addVertex("F", 760, 345);
-	graph.addVertex("T", 1080, 470);
+	graph.addVertex("S", 445, 470);
+	graph.addVertex("A", 640, 470);
+	graph.addVertex("B", 880, 470);
+	graph.addVertex("C", 750, 610);
+	graph.addVertex("D", 960, 610);
+	graph.addVertex("E", 540, 335);
+	graph.addVertex("F", 760, 335);
+	graph.addVertex("T", 1090, 470);
 	graph.addEdge(0, 1, 1, 2, true); // S -> A  capacity 2
 	graph.addEdge(1, 2, 1, 2, true); // A -> B  capacity 2
 	graph.addEdge(2, 7, 1, 2, true); // B -> T  capacity 2

@@ -75,6 +75,7 @@ bool GameplayScreen::open(int act, int level)
 		return false;
 	}
 	// Each act has its own background picture; reload it only when the act changes.
+	renderer.setCompact(flowing());   // level 5.2 is drawn with smaller chests
 	if (manager.getLevel().act != backgroundAct)
 	{
 		backgroundAct = manager.getLevel().act;
@@ -1657,7 +1658,7 @@ void GameplayScreen::drawFlow(RenderWindow& window, Vector2f mouse)
 	for (int i = 0; i < graph.getEdgeCount(); i++)
 	{
 		thick[i] = verified && flow.isCutEdge(graph, i);
-		edgeLabels[i] = intToString(flow.getFlow(i)) + "/" + intToString(graph.getEdge(i)->capacity) + (thick[i] ? " CUT" : "");
+		edgeLabels[i] = intToString(flow.getFlow(i)) + "/" + intToString(graph.getEdge(i)->capacity);
 	}
 	int states[50];
 	string captions[50];
@@ -1685,13 +1686,13 @@ void GameplayScreen::drawFlow(RenderWindow& window, Vector2f mouse)
 	renderer.drawStates(window, graph, states, thick, mouse, captions, edgeLabels, true);
 	plaque(window, 510, 686, 580, 62);
 	centered(window, "DIRECTED GRAPH", 800, 703, 23);
-	centered(window, "Street label: flow / capacity", 800, 731, 18);
+	centered(window, verified ? "Thick streets form the minimum cut" : "Street label: flow / capacity", 800, 731, 18);
 
 	// Side panel: the residual network. fwd = spare capacity, back = flow that can be taken back
 	// (the reverse residual edge).
 	panel(window, logTexture, logLoaded, 1155, 210, 430, 560);
 	centered(window, "FLOW RECORDS", 1390, 273, 24);
-	ink(window, "Street   flow/cap   fwd   back", 1210, 366, 18);
+	ink(window, "Street   flow/cap   fwd   back", 1232, 376, 18);
 	for (int i = 0; i < graph.getEdgeCount(); i++)
 	{
 		const Edge* e = graph.getEdge(i);
@@ -1700,24 +1701,24 @@ void GameplayScreen::drawFlow(RenderWindow& window, Vector2f mouse)
 		{
 			line += "  CUT";
 		}
-		ink(window, line, 1210, 392.f + i * 20, 18);
+		ink(window, line, 1224, 402.f + i * 20, 18);
 	}
-	ink(window, "Total flow: " + intToString(flow.getTotalFlow()), 1210, 584, 21);
+	ink(window, "Total flow: " + intToString(flow.getTotalFlow()), 1210, 590, 21);
 	string pathText;
 	for (int i = 0; i < flow.getPathLength(); i++)
 	{
 		pathText += (i > 0 ? " - " : "") + graph.getVertex(flow.getPathVertex(i))->label;
 	}
-	ink(window, "Path: " + (pathText.empty() ? string("none") : pathText), 1210, 610, 19);
+	ink(window, "Path: " + (pathText.empty() ? string("none") : pathText), 1210, 616, 19);
 	if (verified)
 	{
-		ink(window, "Max flow " + intToString(flow.getMaxFlow()) + " = min cut " + intToString(flow.getMinCut()), 1210, 636, 19);
-		ink(window, "No augmenting path is left.", 1210, 660, 18);
+		ink(window, "Max flow " + intToString(flow.getMaxFlow()) + " = min cut " + intToString(flow.getMinCut()), 1210, 641, 19);
+		ink(window, "No augmenting path is left.", 1210, 664, 18);
 	}
 	else
 	{
-		ink(window, "Paths pushed: " + intToString(flow.getHistoryCount()), 1210, 636, 19);
-		ink(window, "A step needs fwd > 0 or back > 0.", 1210, 660, 18);
+		ink(window, "Paths pushed: " + intToString(flow.getHistoryCount()), 1210, 641, 19);
+		ink(window, "A step needs fwd > 0 or back > 0.", 1210, 664, 18);
 	}
 
 	plaque(window, 22, 790, 1135, 78);
