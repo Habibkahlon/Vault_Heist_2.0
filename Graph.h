@@ -1,8 +1,9 @@
 #pragma once
+#pragma once
 #include <string>
 using namespace std;
 
-struct Vertex
+struct GraphVertex
 {
 	int id;
 	string label;  // Name displayed in the game
@@ -33,7 +34,7 @@ private:
 	static const int MAX_VERTICES = 50;
 	static const int MAX_EDGES = 250;
 
-	Vertex vertices[MAX_VERTICES];
+	GraphVertex vertices[MAX_VERTICES];
 	Edge edges[MAX_EDGES];
 	AdjNode* adjacencyList[MAX_VERTICES];
 
@@ -58,7 +59,7 @@ public:
 	int getEdgeCount() const;
 
 	// Access vertices and edges
-	const Vertex* getVertex(int id) const;
+	const GraphVertex* getVertex(int id) const;
 	const Edge* getEdge(int id) const;
 	const AdjNode* getNeighbours(int vertexId) const;
 

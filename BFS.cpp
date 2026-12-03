@@ -1,23 +1,5 @@
 #include "BFS.h"
-#include "NumberToString.h"
 
-BFS::BFS()
-{
-	front = 0;
-	rear = 0;
-	traversalCount = 0;
-
-	for (int i = 0; i < MAX_VERTICES; i++)
-	{
-		queue[i] = -1;
-		traversalOrder[i] = -1;
-		parent[i] = -1;
-		parentEdge[i] = -1;
-	}
-}
-
-// Visits every vertex reachable from start, layer by layer, using a queue.
-// A vertex is "discovered" once its state is no longer VERTEX_UNVISITED.
 void BFS::run(const Graph& graph, int start, AlgorithmState& state)
 {
 	state.reset();
@@ -28,71 +10,67 @@ void BFS::run(const Graph& graph, int start, AlgorithmState& state)
 
 	for (int i = 0; i < MAX_VERTICES; i++)
 	{
-		queue[i] = -1;
-		traversalOrder[i] = -1;
 		parent[i] = -1;
 		parentEdge[i] = -1;
+		traversalOrder[i] = -1;
 	}
 
-	state.completed = true;
-
+	// Validate starting vertex
 	if (!graph.isValidVertex(start))
 	{
-		state.success = false;
-		state.message = "BFS needs a valid start vertex";
+		state.message = "Invalid starting vertex";
+		state.completed = true;
 		return;
 	}
 
-	queue[rear] = start;
-	rear++;
+	// Enqueue starting vertex
+	queue[rear++] = start;
 	state.vertexStates[start] = AlgorithmState::VERTEX_FRONTIER;
 
 	while (front < rear)
 	{
-		int vertex = queue[front];
-		front++;
+		// Dequeue current vertex
+		int vertex = queue[front++];
 
 		state.currentVertex = vertex;
 		state.vertexStates[vertex] = AlgorithmState::VERTEX_CURRENT;
 
-		traversalOrder[traversalCount] = vertex;
-		traversalCount++;
+		traversalOrder[traversalCount++] = vertex;
 
-		const AdjNode* node = graph.getNeighbours(vertex);
+		// Explore adjacent vertices
+		const AdjNode* curr = graph.getNeighbours(vertex);
 
-		while (node != NULL)
+		while (curr != NULL)
 		{
-			int next = node->vertexId;
-			int edge = node->edgeId;
+			int neighbour = curr->vertexId;
 
-			if (state.vertexStates[next] == AlgorithmState::VERTEX_UNVISITED)
+			state.currentEdge = curr->edgeId;
+
+			if (state.vertexStates[neighbour] == AlgorithmState::VERTEX_UNVISITED)
 			{
-				// First time we reach next: this edge becomes a tree edge
-				state.vertexStates[next] = AlgorithmState::VERTEX_FRONTIER;
-				state.edgeStates[edge] = AlgorithmState::EDGE_ACCEPTED;
+				queue[rear++] = neighbour;
 
-				parent[next] = vertex;
-				parentEdge[next] = edge;
+				state.vertexStates[neighbour] = AlgorithmState::VERTEX_FRONTIER;
 
-				queue[rear] = next;
-				rear++;
-			}
-			else if (state.edgeStates[edge] == AlgorithmState::EDGE_UNVISITED)
-			{
-				// next was already discovered, so this edge is not needed
-				state.edgeStates[edge] = AlgorithmState::EDGE_REJECTED;
+				parent[neighbour] = vertex;
+				parentEdge[neighbour] = curr->edgeId;
+
+				state.edgeStates[curr->edgeId] = AlgorithmState::EDGE_ACCEPTED;
 			}
 
-			node = node->next;
+			curr = curr->next;
 		}
 
+		// Mark current vertex as processed
 		state.vertexStates[vertex] = AlgorithmState::VERTEX_VISITED;
 	}
 
-	state.currentEdge = -1;
 	state.currentVertex = -1;
+	state.currentEdge = -1;
+
+	state.completed = true;
 	state.success = true;
-	state.message = "BFS from " + graph.getVertex(start)->label + " visited " + intToString(traversalCount) + " vertices";
+	state.message = "BFS completed successfully";
 }
 
 int BFS::getTraversalCount() const
@@ -100,7 +78,6 @@ int BFS::getTraversalCount() const
 	return traversalCount;
 }
 
-// Index 0 is the start vertex; returns -1 for an invalid index
 int BFS::getTraversalVertex(int index) const
 {
 	if (index < 0 || index >= traversalCount)
@@ -111,7 +88,6 @@ int BFS::getTraversalVertex(int index) const
 	return traversalOrder[index];
 }
 
-// -1 means no parent (the start vertex or a vertex that was not reached)
 int BFS::getParent(int vertex) const
 {
 	if (vertex < 0 || vertex >= MAX_VERTICES)
@@ -132,16 +108,14 @@ int BFS::getParentEdge(int vertex) const
 	return parentEdge[vertex];
 }
 
-// Number of vertices still waiting in the queue (0 after run finishes)
 int BFS::getQueueSize() const
 {
 	return rear - front;
 }
 
-// index 0 is the vertex that will be processed next
 int BFS::getQueueVertex(int index) const
 {
-	if (index < 0 || index >= rear - front)
+	if (index < 0 || index >= getQueueSize())
 	{
 		return -1;
 	}

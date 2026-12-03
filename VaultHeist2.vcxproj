@@ -113,6 +113,13 @@ xcopy /y /d "$(SfmlDir)\bin\sfml-audio-3.dll" "$(OutDir)" &gt;nul</Command>
     <ClCompile Include="UnionFind.cpp" />
     <ClCompile Include="VaultHeist.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="ChestRenderer.cpp" />
+    <ClCompile Include="GameplayScreen.cpp" />
+    <ClCompile Include="GraphRenderer.cpp" />
+    <ClCompile Include="LevelManager.cpp" />
+    <ClCompile Include="MapChallenge.cpp" />
+    <ClCompile Include="ScoutChallenge.cpp" />
+    <ClCompile Include="UIButton.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AlgorithmState.h" />
@@ -139,6 +146,14 @@ xcopy /y /d "$(SfmlDir)\bin\sfml-audio-3.dll" "$(OutDir)" &gt;nul</Command>
     <ClInclude Include="TopologicalSort.h" />
     <ClInclude Include="UnionFind.h" />
     <ClInclude Include="VaultHeist.h" />
+    <ClInclude Include="ChestRenderer.h" />
+    <ClInclude Include="GameplayScreen.h" />
+    <ClInclude Include="GraphRenderer.h" />
+    <ClInclude Include="LevelData.h" />
+    <ClInclude Include="LevelManager.h" />
+    <ClInclude Include="MapChallenge.h" />
+    <ClInclude Include="ScoutChallenge.h" />
+    <ClInclude Include="UIButton.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

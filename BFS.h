@@ -14,7 +14,6 @@ private:
 	int parentEdge[MAX_VERTICES];
 
 public:
-	BFS();
 	void run(const Graph& graph, int start, AlgorithmState& state);
 
 	int getTraversalCount() const;

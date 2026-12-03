@@ -38,7 +38,7 @@ void BellmanFord::run(const Graph& graph, int source, AlgorithmState& state)
 	if (!graph.isValidVertex(source))
 	{
 		state.success = false;
-		state.message = "Bellman Ford needs a valid source vertex";
+		state.message = "Bellman-Ford needs a valid source vertex";
 		return;
 	}
 

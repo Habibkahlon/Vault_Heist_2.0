@@ -8,18 +8,18 @@ struct AlgorithmState
 	static const int MAX_EDGES = 250;
 
 	// Vertex visualization states
-	static const int VERTEX_UNVISITED = 0;
-	static const int VERTEX_FRONTIER = 1;
-	static const int VERTEX_CURRENT = 2;
-	static const int VERTEX_VISITED = 3;
-	static const int VERTEX_ACCEPTED = 4;
-	static const int VERTEX_REJECTED = 5;
+	static const int VERTEX_UNVISITED = 0; // The vertex has not been discovered yet
+	static const int VERTEX_FRONTIER = 1;  // The vertex has been discovered but is waiting to be processed
+	static const int VERTEX_CURRENT = 2;   // The vertex is currently being processed
+	static const int VERTEX_VISITED = 3;   // The vertex has been completely processed
+	static const int VERTEX_ACCEPTED = 4;  // The vertex is part of a selected or final result
+	static const int VERTEX_REJECTED = 5;  // The vertex represents an invalid selection or conflict
 
 	// Edge visualization states
-	static const int EDGE_UNVISITED = 0;
-	static const int EDGE_CURRENT = 1;
-	static const int EDGE_ACCEPTED = 2;
-	static const int EDGE_REJECTED = 3;
+	static const int EDGE_UNVISITED = 0;  // The edge has not been examined yet
+	static const int EDGE_CURRENT = 1;    // The edge is currently being examined
+	static const int EDGE_ACCEPTED = 2;   // The edge has been selected by the algorithm
+	static const int EDGE_REJECTED = 3;   // The edge has been considered and rejected
 
 	// Visualization state of each vertex and edge
 	int vertexStates[MAX_VERTICES];

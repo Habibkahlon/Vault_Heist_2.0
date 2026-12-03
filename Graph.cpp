@@ -116,7 +116,7 @@ int Graph::getEdgeCount() const
 }
 
 // Access vertices and edges
-const Vertex* Graph::getVertex(int id) const
+const GraphVertex* Graph::getVertex(int id) const
 {
 	if (!isValidVertex(id))
 	{

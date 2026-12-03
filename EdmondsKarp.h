@@ -2,30 +2,43 @@
 #include "Graph.h"
 #include "AlgorithmState.h"
 
+struct ResidualEdge
+{
+	int to;
+	int capacity;
+	int reverse;
+	int next;
+};
+
 class EdmondsKarp
 {
 private:
 	static const int MAX_VERTICES = 50;
 	static const int MAX_EDGES = 250;
-	// Each original directed edge has paired residual edges (2*i and 2*i+1).
-	// Original edge flow is the reverse residual capacity.
-	int residualCapacity[2 * MAX_EDGES];
-	int residualTo[2 * MAX_EDGES];
-	int residualHead[MAX_VERTICES];
-	int residualNext[2 * MAX_EDGES];
+	static const int MAX_RESIDUAL_EDGES = 500;
+
+	ResidualEdge residualEdges[MAX_RESIDUAL_EDGES];
+
+	int head[MAX_VERTICES];
 	int parentEdge[MAX_VERTICES];
 	int queue[MAX_VERTICES];
-	int totalFlow;
-	bool sourceSide[MAX_VERTICES];
-	int cutCapacity;
+
+	bool reachable[MAX_VERTICES];
+
+	int residualEdgeCount;
+	int maxFlow;
+	int minCutCapacity;
+
+	void addResidualEdge(int from, int to, int capacity);
+	bool bfs(int source, int sink);
+	void calculateMinCut(const Graph& graph);
 
 public:
 	void run(const Graph& graph, int source, int sink, AlgorithmState& state);
 
-	int getFlow(int edge) const;
-	int getResidualCapacity(int edge, bool reverse) const;
-	int getTotalFlow() const;
-	int getParentEdge(int vertex) const;
-	bool isSourceSide(int vertex) const;
-	int getCutCapacity() const;
+	int getMaxFlow() const;
+	int getMinCutCapacity() const;
+	int getEdgeFlow(int edgeId) const;
+	int getResidualCapacity(int edgeId) const;
+	bool isReachable(int vertex) const;
 };

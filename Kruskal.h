@@ -23,4 +23,8 @@ public:
 	int getSelectedEdge(int index) const;
 	int getTotalCost() const;
 	int getComponentCount() const;
+
+	// helpers for O(E logE) time complexity
+	void mergeSort(const Graph& graph, int left, int right);
+	void merge(const Graph& graph, int left, int mid, int right);
 };

@@ -6,6 +6,7 @@
 #include "AudioManager.h"
 #include "SettingsScreen.h"
 #include "CampaignLevels.h"
+#include "GameplayScreen.h"
 using namespace sf;
 using namespace std;
 
@@ -18,6 +19,9 @@ private:
 	MainMenu* mainMenu;
 	LevelSelectionScreen* levelSelection;
 	CampaignSave campaignSave;
+	GameplayScreen* gameplay;
+	bool resultSaved;
+	int activeLevel;
 	int currentScreen;
 	bool controlsFromMenu;
 	bool openCampaignLevel(int index);

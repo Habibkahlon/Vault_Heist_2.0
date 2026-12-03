@@ -3,6 +3,10 @@
 
 VaultHeist::VaultHeist(bool windowed)
 {
+	gameplay = new GameplayScreen();
+	gameplay->setAudioManager(&audio);
+	resultSaved = false;
+	activeLevel = 0;
 	mainMenu = new MainMenu();
 	levelSelection = new LevelSelectionScreen();
 	settingsScreen = new SettingsScreen(&audio, !windowed);
@@ -24,6 +28,7 @@ VaultHeist::VaultHeist(bool windowed)
 
 VaultHeist::~VaultHeist()
 {
+	delete gameplay;
 	delete settingsScreen;
 	delete mainMenu;
 	delete levelSelection;
@@ -57,7 +62,7 @@ void VaultHeist::handleEvents()
 		}
 		if (const Event::MouseButtonPressed* mouse = event->getIf<Event::MouseButtonPressed>())
 		{
-			if (mouse->button == Mouse::Button::Left)
+			if (mouse->button == Mouse::Button::Left && currentScreen != 2)
 			{
 				audio.play(AudioManager::BUTTON_CLICK);
 			}
@@ -78,6 +83,10 @@ void VaultHeist::handleEvents()
 		{
 			levelSelection->handleEvent(*event, window);
 		}
+		else if (currentScreen == 2)
+		{
+			gameplay->handleEvent(*event, window);
+		}
 		else if (currentScreen == 6)
 		{
 			settingsScreen->handleEvent(*event, window);
@@ -97,8 +106,14 @@ bool VaultHeist::openCampaignLevel(int index)
 	{
 		return false;
 	}
-	// The D2 graph GameplayScreen is not implemented in this UI stage.
-	// Connect its level loader here when the graph modules are ready.
+	if ((index == 0 || index == 1) && gameplay->open(1, index + 1))
+	{
+		currentScreen = 2;
+		activeLevel = index;
+		resultSaved = false;
+		window.setTitle(index == 0 ? "Vault Heist - Map the City" : "Vault Heist - Scout the Districts");
+		return true;
+	}
 	levelSelection->showMessage("Gameplay for this mission is not implemented yet.");
 	return false;
 }
@@ -106,8 +121,37 @@ bool VaultHeist::openCampaignLevel(int index)
 void VaultHeist::update()
 {
 	// All three screens share one track. AudioManager does not restart it.
-	audio.playMusic("main-menu");
-	if (currentScreen == 6)
+	audio.playMusic(currentScreen == 2 ? "act1" : "main-menu");
+	if (currentScreen == 2)
+	{
+		gameplay->update(window.hasFocus());
+		if (gameplay->getStars() < 0)
+		{
+			resultSaved = false;
+		}
+		if (gameplay->getStars() > 0 && !resultSaved)
+		{
+			campaignSave.completeLevel(activeLevel, gameplay->getStars());
+			campaignSave.save();
+			resultSaved = true;
+		}
+		if (gameplay->takeNext())
+		{
+			if (!openCampaignLevel(activeLevel + 1))
+			{
+				currentScreen = 7;
+				levelSelection->setProgress(&campaignSave);
+				window.setTitle("Vault Heist - Level Selection");
+			}
+		}
+		else if (gameplay->takeBack())
+		{
+			currentScreen = 7;
+			levelSelection->setProgress(&campaignSave);
+			window.setTitle("Vault Heist - Level Selection");
+		}
+	}
+	else if (currentScreen == 6)
 	{
 		if (settingsScreen->takeDisplayChange())
 		{
@@ -189,6 +233,10 @@ void VaultHeist::draw()
 		if (currentScreen == 7)
 		{
 			levelSelection->draw(window);
+		}
+		else if (currentScreen == 2)
+		{
+			gameplay->draw(window);
 		}
 		else if (currentScreen == 6)
 		{
