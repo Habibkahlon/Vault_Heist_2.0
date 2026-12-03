@@ -29,6 +29,7 @@ private:
 	GraphRenderer renderer;
 	Font font;
 	Texture background, missionTexture, logTexture, alarmTexture;
+	int backgroundAct;
 	bool missionLoaded, logLoaded, alarmLoaded;
 	bool fontLoaded, backgroundLoaded;
 	bool vertices[50], edges[250];
@@ -57,4 +58,6 @@ public:
 	bool takeBack();
 	bool takeNext();
 	int getStars() const;
+	int getAct() const;
+	const string& getTitle() const;
 };

@@ -14,6 +14,7 @@ GameplayScreen::GameplayScreen()
 		fontLoaded = font.openFromFile("assets/fonts/georgiab.ttf");
 	}
 	backgroundLoaded = background.loadFromFile("assets/images/backgrounds/act1.png");
+	backgroundAct = 1;
 	missionLoaded = missionTexture.loadFromFile("assets/images/ui/mission_panel.png");
 	logLoaded = logTexture.loadFromFile("assets/images/ui/action_log_panel.png");
 	alarmLoaded = alarmTexture.loadFromFile("assets/images/ui/alarm_panel.png");
@@ -70,6 +71,12 @@ bool GameplayScreen::open(int act, int level)
 	if (!manager.loadLevel(act, level))
 	{
 		return false;
+	}
+	// Each act has its own background picture; reload it only when the act changes.
+	if (manager.getLevel().act != backgroundAct)
+	{
+		backgroundAct = manager.getLevel().act;
+		backgroundLoaded = background.loadFromFile("assets/images/backgrounds/act" + intToString(backgroundAct) + ".png");
 	}
 	showResult = false;
 	autoRunning = false;
@@ -567,9 +574,19 @@ void GameplayScreen::drawResultPopup(RenderWindow& window)
 	}
 }
 
+// A level is identified by BOTH its act and its number. (Checking only the
+// number would mistake level 2 of every other act for the Act 1 scout level.)
 bool GameplayScreen::scouting() const
 {
-	return manager.getLevel().level == 2;
+	return manager.getLevel().act == 1 && manager.getLevel().level == 2;
+}
+int GameplayScreen::getAct() const
+{
+	return manager.getLevel().act;
+}
+const string& GameplayScreen::getTitle() const
+{
+	return manager.getLevel().title;
 }
 int GameplayScreen::mistakes() const
 {

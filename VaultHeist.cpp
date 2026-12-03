@@ -106,12 +106,14 @@ bool VaultHeist::openCampaignLevel(int index)
 	{
 		return false;
 	}
-	if ((index == 0 || index == 1) && gameplay->open(1, index + 1))
+	// Campaign index -> (act, level), then let GameplayScreen decide whether that level exists yet.
+	int act = 0, level = 0;
+	if (CampaignLevels::fromIndex(index, act, level) && gameplay->open(act, level))
 	{
 		currentScreen = 2;
 		activeLevel = index;
 		resultSaved = false;
-		window.setTitle(index == 0 ? "Vault Heist - Map the City" : "Vault Heist - Scout the Districts");
+		window.setTitle("Vault Heist - " + gameplay->getTitle());
 		return true;
 	}
 	levelSelection->showMessage("Gameplay for this mission is not implemented yet.");
@@ -121,7 +123,7 @@ bool VaultHeist::openCampaignLevel(int index)
 void VaultHeist::update()
 {
 	// All three screens share one track. AudioManager does not restart it.
-	audio.playMusic(currentScreen == 2 ? "act1" : "main-menu");
+	audio.playMusic(currentScreen == 2 ? "act" + intToString(gameplay->getAct()) : "main-menu");
 	if (currentScreen == 2)
 	{
 		gameplay->update(window.hasFocus());
