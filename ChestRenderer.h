@@ -27,7 +27,9 @@ public:
 	ChestRenderer();
 	void draw(RenderWindow& window, const string& value, Vector2f position, int state, bool hovered = false);
 	// Small text tag under a chest (e.g. "Team 1", "#2", "in: 1"): a label that does not rely on colour.
-	void drawCaption(RenderWindow& window, const string& text, Vector2f chestPosition);
+	void drawCaption(RenderWindow& window, const string& text, Vector2f chestPosition, bool above = false);
+	// The same kind of tag, centred on any point (used for labels on edges).
+	void drawTagAt(RenderWindow& window, const string& text, Vector2f center, unsigned int size = 18);
 	bool contains(Vector2f chestPosition, Vector2f mousePosition) const;
 	void setSize(float width, float height);
 };

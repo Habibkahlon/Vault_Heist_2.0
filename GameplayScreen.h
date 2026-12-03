@@ -4,6 +4,8 @@
 #include "ScoutChallenge.h"
 #include "ScheduleChallenge.h"
 #include "CrewChallenge.h"
+#include "WeakPointChallenge.h"
+#include "FlowChallenge.h"
 #include "GraphRenderer.h"
 #include "UIButton.h"
 #include "AudioManager.h"
@@ -28,14 +30,25 @@ private:
 	// Act 4 (Student 2): level 4.1 topological sort, level 4.2 bipartite
 	ScheduleChallenge schedule;
 	CrewChallenge crew;
-	UIButton claimButton, crewSubmit;   // "Impossible" / "Not bipartite", and "Submit teams"
+	// Act 5 (Student 2): level 5.1 LowLink weak points, level 5.2 Edmonds-Karp max flow
+	WeakPointChallenge weak;
+	FlowChallenge flow;
+	// The two action buttons of the Act 4 and Act 5 levels; their labels change per level:
+	// 4.1 Impossible | 4.2 Submit teams + Not bipartite | 5.1 Submit | 5.2 Clear path + No more paths / Finish
+	UIButton actionButton, altButton;
 	bool scheduling() const;
 	bool crewing() const;
+	bool weakPointing() const;
+	bool flowing() const;
 	void scheduleClick(Vector2f mouse);
 	void crewClick(Vector2f mouse);
-	void act4Check(bool levelSolved);
+	void weakClick(Vector2f mouse);
+	void flowClick(Vector2f mouse);
+	void endCheck(bool levelSolved);   // shared by the Act 4 and Act 5 levels: heat check, then victory check
 	void drawSchedule(RenderWindow& window, Vector2f mouse);
 	void drawCrew(RenderWindow& window, Vector2f mouse);
+	void drawWeak(RenderWindow& window, Vector2f mouse);
+	void drawFlow(RenderWindow& window, Vector2f mouse);
 	int mistakes() const;
 	int progress() const;
 	int total() const;

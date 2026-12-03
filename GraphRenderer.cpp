@@ -54,7 +54,11 @@ void GraphRenderer::drawEdges(RenderWindow& window, const Graph& graph, const bo
 
 // Draws the graph with one explicit chest state per vertex (0 closed, 1 open, 2 red, 3 glowing, 4 grey)
 // and an optional caption under each chest, so meaning never depends on colour alone.
-void GraphRenderer::drawStates(RenderWindow& window, const Graph& graph, const int* vertexStates, const bool* edges, Vector2f mouse, const string* captions)
+// edgeLabels (optional, one string per edge) puts a text tag in the middle of an edge:
+// a weight, "flow/capacity", and so on. An empty string draws no tag.
+// With captionsAvoidEdges, each caption goes on the side of its chest (above or below) that has
+// FEWER streets attached, so captions do not sit on top of streets and their labels.
+void GraphRenderer::drawStates(RenderWindow& window, const Graph& graph, const int* vertexStates, const bool* edges, Vector2f mouse, const string* captions, const string* edgeLabels, bool captionsAvoidEdges)
 {
 	drawEdges(window, graph, edges);
 	for (int i = 0; i < graph.getVertexCount(); i++)
@@ -62,9 +66,53 @@ void GraphRenderer::drawStates(RenderWindow& window, const Graph& graph, const i
 		const GraphVertex* v = graph.getVertex(i);
 		Vector2f pos(v->x, v->y);
 		chest.draw(window, v->label, pos, vertexStates[i], chest.contains(pos, mouse));
-		if (captions != NULL && !captions[i].empty())
+	}
+	if (edgeLabels != NULL)
+	{
+		for (int i = 0; i < graph.getEdgeCount(); i++)
 		{
-			chest.drawCaption(window, captions[i], pos);
+			if (!edgeLabels[i].empty())
+			{
+				const Edge* e = graph.getEdge(i);
+				const GraphVertex* a = graph.getVertex(e->from);
+				const GraphVertex* b = graph.getVertex(e->to);
+				chest.drawTagAt(window, edgeLabels[i], Vector2f((a->x + b->x) / 2.f, (a->y + b->y) / 2.f), 18);
+			}
+		}
+	}
+	if (captions != NULL)
+	{
+		for (int i = 0; i < graph.getVertexCount(); i++)
+		{
+			if (!captions[i].empty())
+			{
+				const GraphVertex* v = graph.getVertex(i);
+				bool above = false;
+				if (captionsAvoidEdges)
+				{
+					int streetsAbove = 0, streetsBelow = 0;
+					for (int k = 0; k < graph.getEdgeCount(); k++)
+					{
+						const Edge* e = graph.getEdge(k);
+						int other = e->from == i ? e->to : (e->to == i ? e->from : -1);
+						if (other < 0)
+						{
+							continue;
+						}
+						float dy = graph.getVertex(other)->y - v->y;
+						if (dy < -20.f)
+						{
+							streetsAbove++;
+						}
+						else if (dy > 20.f)
+						{
+							streetsBelow++;
+						}
+					}
+					above = streetsAbove < streetsBelow;
+				}
+				chest.drawCaption(window, captions[i], Vector2f(v->x, v->y), above);
+			}
 		}
 	}
 }

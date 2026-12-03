@@ -33,8 +33,8 @@ GameplayScreen::GameplayScreen()
 	popupRetry.setup("Retry", 450, 650, 200, 60);
 	popupSelect.setup("Level Select", 690, 650, 220, 60);
 	popupNext.setup("Next Level", 950, 650, 200, 60);
-	claimButton.setup("Impossible", 85, 548, 240, 48);
-	crewSubmit.setup("Submit teams", 85, 490, 240, 48);
+	actionButton.setup("Impossible", 85, 548, 240, 48);
+	altButton.setup("Submit teams", 85, 490, 240, 48);
 	starLoaded = starTexture.loadFromFile("assets/images/level_selection/star.png");
 	showResult = false;
 	leaving = false;
@@ -93,12 +93,24 @@ bool GameplayScreen::open(int act, int level)
 	if (scheduling())
 	{
 		schedule.reset(manager.getGraph());
-		claimButton.setLabel("Impossible");
+		actionButton.setLabel("Impossible");
 	}
 	if (crewing())
 	{
 		crew.reset(manager.getGraph());
-		claimButton.setLabel("Not bipartite");
+		altButton.setLabel("Submit teams");
+		actionButton.setLabel("Not bipartite");
+	}
+	if (weakPointing())
+	{
+		weak.reset(manager.getGraph());
+		actionButton.setLabel("Submit");
+	}
+	if (flowing())
+	{
+		flow.reset(manager.getGraph(), manager.getLevel().source, manager.getLevel().destination);
+		altButton.setLabel("Clear path");
+		actionButton.setLabel("No more paths");
 	}
 	clearSelection();
 	result = -1;
@@ -113,6 +125,14 @@ bool GameplayScreen::open(int act, int level)
 	else if (crewing())
 	{
 		feedback = "Click chests to assign teams. Linked members must be on different teams.";
+	}
+	else if (weakPointing())
+	{
+		feedback = "Click the streets whose removal splits the network, then Submit.";
+	}
+	else if (flowing())
+	{
+		feedback = "Click S, then the next chests, to build a shortest augmenting path.";
 	}
 	return true;
 }
@@ -176,6 +196,16 @@ void GameplayScreen::handleEvent(const Event& event, RenderWindow& window)
 	if (crewing())
 	{
 		crewClick(mouse);
+		return;
+	}
+	if (weakPointing())
+	{
+		weakClick(mouse);
+		return;
+	}
+	if (flowing())
+	{
+		flowClick(mouse);
 		return;
 	}
 	for (int i = 0; i < 3; i++)
@@ -392,6 +422,16 @@ void GameplayScreen::draw(RenderWindow& window)
 		drawCrew(window, mouse);
 		return;
 	}
+	if (weakPointing())
+	{
+		drawWeak(window, mouse);
+		return;
+	}
+	if (flowing())
+	{
+		drawFlow(window, mouse);
+		return;
+	}
 	panel(window, missionTexture, missionLoaded, 18, 210, 380, 520);
 	centered(window, "MISSION", 208, 345, 27);
 	text(window, "Question " + intToString(q < 7 ? q + 1 : 7) + " / 7", 58, 372, 22);
@@ -561,7 +601,7 @@ void GameplayScreen::drawResultPopup(RenderWindow& window)
 		heading.setPosition({800.f, 235.f});
 		window.draw(heading);
 	}
-	centered(window, won ? (scheduling() ? "Heist scheduled successfully!" : (crewing() ? "Crew assigned successfully!" : (scouting() ? "Districts scouted successfully!" : "City mapped successfully!"))) : "Heat exhausted. Try again!", 800, 290, 25);
+	centered(window, won ? (weakPointing() ? "Weak points found successfully!" : (flowing() ? "Escape capacity maximised!" : (scheduling() ? "Heist scheduled successfully!" : (crewing() ? "Crew assigned successfully!" : (scouting() ? "Districts scouted successfully!" : "City mapped successfully!"))))) : "Heat exhausted. Try again!", 800, 290, 25);
 
 	// Retain the original campaign star sprites.
 	if (starLoaded)
@@ -615,6 +655,63 @@ void GameplayScreen::drawResultPopup(RenderWindow& window)
 		centered(window, "Round 1:  " + teams[0] + "    " + teams[1], 800, 525, 23);
 		centered(window, "Round 2: B - D - E is an odd cycle, so it cannot be split", 800, 560, 23);
 	}
+	else if (weakPointing())
+	{
+		// Worked out with the removal check: remove each item and count the pieces again.
+		const Graph& g = manager.getGraph();
+		string bridges = "Bridges:", cuts = "Cut districts:";
+		bool firstBridge = true, firstCut = true;
+		for (int i = 0; i < g.getEdgeCount(); i++)
+		{
+			if (WeakPointChallenge::isBridgeByRemoval(g, i))
+			{
+				bridges += (firstBridge ? " " : ",  ") + g.getVertex(g.getEdge(i)->from)->label + " - " + g.getVertex(g.getEdge(i)->to)->label;
+				firstBridge = false;
+			}
+		}
+		for (int v = 0; v < g.getVertexCount(); v++)
+		{
+			if (WeakPointChallenge::isArticulationByRemoval(g, v))
+			{
+				cuts += (firstCut ? " " : ", ") + g.getVertex(v)->label;
+				firstCut = false;
+			}
+		}
+		centered(window, bridges, 800, 525, 23);
+		centered(window, cuts, 800, 560, 23);
+	}
+	else if (flowing())
+	{
+		const Graph& g = manager.getGraph();
+		for (int p = 0; p < flow.getHistoryCount() && p < 3; p++)
+		{
+			string line = "Path " + intToString(p + 1) + ": ";
+			for (int i = 0; i < flow.getHistoryLength(p); i++)
+			{
+				line += (i > 0 ? " - " : "") + g.getVertex(flow.getHistoryVertex(p, i))->label;
+			}
+			line += "   pushes " + intToString(flow.getHistoryPush(p));
+			for (int i = 0; i + 1 < flow.getHistoryLength(p); i++)
+			{
+				if (flow.isHistoryStepBackward(p, i))
+				{
+					line += "  (takes back " + g.getVertex(flow.getHistoryVertex(p, i + 1))->label + " > " + g.getVertex(flow.getHistoryVertex(p, i))->label + ")";
+				}
+			}
+			centered(window, line, 800, 515.f + p * 31, 21);
+		}
+		string cut = "Max flow " + intToString(flow.getMaxFlow()) + " = min cut " + intToString(flow.getMinCut()) + "   Cut:";
+		bool firstCut = true;
+		for (int i = 0; i < g.getEdgeCount(); i++)
+		{
+			if (flow.isCutEdge(g, i))
+			{
+				cut += (firstCut ? " " : ", ") + g.getVertex(g.getEdge(i)->from)->label + " > " + g.getVertex(g.getEdge(i)->to)->label;
+				firstCut = false;
+			}
+		}
+		centered(window, cut, 800, 515 + 3 * 31, 21);
+	}
 	else
 	{
 		centered(window, "6 vertices, 7 edges | Degree B: 3 | E: C,D,F", 800, 525, 23);
@@ -661,8 +758,24 @@ bool GameplayScreen::crewing() const
 {
 	return manager.getLevel().act == 4 && manager.getLevel().level == 2;
 }
+bool GameplayScreen::weakPointing() const
+{
+	return manager.getLevel().act == 5 && manager.getLevel().level == 1;
+}
+bool GameplayScreen::flowing() const
+{
+	return manager.getLevel().act == 5 && manager.getLevel().level == 2;
+}
 int GameplayScreen::mistakes() const
 {
+	if (weakPointing())
+	{
+		return weak.getMistakes();
+	}
+	if (flowing())
+	{
+		return flow.getMistakes();
+	}
 	if (scheduling())
 	{
 		return schedule.getMistakes();
@@ -675,6 +788,14 @@ int GameplayScreen::mistakes() const
 }
 int GameplayScreen::progress() const
 {
+	if (weakPointing())
+	{
+		return weak.getProgress();
+	}
+	if (flowing())
+	{
+		return flow.getProgress();
+	}
 	if (scheduling())
 	{
 		return schedule.getProgress();
@@ -687,7 +808,7 @@ int GameplayScreen::progress() const
 }
 int GameplayScreen::total() const
 {
-	return (scheduling() || crewing()) ? 2 : (scouting() ? 4 : 7);
+	return (scheduling() || crewing() || weakPointing() || flowing()) ? 2 : (scouting() ? 4 : 7);
 }
 void GameplayScreen::scoutAdvance()
 {
@@ -952,7 +1073,7 @@ void GameplayScreen::drawScout(RenderWindow& window, Vector2f mouse)
 
 // Shared by both Act 4 levels. First the heat check (too many mistakes means defeat),
 // then the victory check. Stars depend only on mistakes: 0 -> 3 stars, 1 -> 2 stars, more -> 1 star.
-void GameplayScreen::act4Check(bool levelSolved)
+void GameplayScreen::endCheck(bool levelSolved)
 {
 	if (mistakes() * manager.getLevel().mistakePenalty >= manager.getLevel().maxHeat)
 	{
@@ -976,7 +1097,7 @@ void GameplayScreen::scheduleClick(Vector2f mouse)
 	}
 	const Graph& graph = manager.getGraph();
 	bool alive = mistakes() * manager.getLevel().mistakePenalty < manager.getLevel().maxHeat;
-	if (claimButton.contains(mouse))
+	if (actionButton.contains(mouse))
 	{
 		playSound(AudioManager::BUTTON_CLICK);
 		if (schedule.declareImpossible())
@@ -991,7 +1112,7 @@ void GameplayScreen::scheduleClick(Vector2f mouse)
 				playSound(AudioManager::ALARM);
 			}
 		}
-		act4Check(schedule.isFinished());
+		endCheck(schedule.isFinished());
 		return;
 	}
 	int id = renderer.pickVertex(graph, mouse);
@@ -1023,7 +1144,7 @@ void GameplayScreen::scheduleClick(Vector2f mouse)
 			playSound(AudioManager::ALARM);
 		}
 	}
-	act4Check(false);
+	endCheck(false);
 }
 
 void GameplayScreen::crewClick(Vector2f mouse)
@@ -1034,7 +1155,7 @@ void GameplayScreen::crewClick(Vector2f mouse)
 	}
 	const Graph& graph = manager.getGraph();
 	int before = crew.getMistakes();
-	if (crewSubmit.contains(mouse))
+	if (altButton.contains(mouse))
 	{
 		playSound(AudioManager::BUTTON_CLICK);
 		if (crew.submitTeams(graph))
@@ -1053,10 +1174,10 @@ void GameplayScreen::crewClick(Vector2f mouse)
 				playSound(AudioManager::ALARM);
 			}
 		}
-		act4Check(false);
+		endCheck(false);
 		return;
 	}
-	if (claimButton.contains(mouse))
+	if (actionButton.contains(mouse))
 	{
 		playSound(AudioManager::BUTTON_CLICK);
 		if (crew.declareNotBipartite(graph, edges))
@@ -1071,7 +1192,7 @@ void GameplayScreen::crewClick(Vector2f mouse)
 				playSound(AudioManager::ALARM);
 			}
 		}
-		act4Check(crew.isFinished());
+		endCheck(crew.isFinished());
 		return;
 	}
 	int id = renderer.pickVertex(graph, mouse);
@@ -1101,10 +1222,10 @@ void GameplayScreen::drawSchedule(RenderWindow& window, Vector2f mouse)
 		text(window, "Arrows-in must be done first.", 58, 430, 19);
 		text(window, "If a cycle blocks the plan,", 58, 475, 19);
 		text(window, "press Impossible.", 58, 501, 19);
-		claimButton.updateHover(mouse);
+		actionButton.updateHover(mouse);
 		if (fontLoaded)
 		{
-			claimButton.draw(window, font);
+			actionButton.draw(window, font);
 		}
 	}
 	text(window, "Mistakes: " + intToString(schedule.getMistakes()), 58, 610, 21);
@@ -1184,12 +1305,12 @@ void GameplayScreen::drawCrew(RenderWindow& window, Vector2f mouse)
 		text(window, "Click a chest to set its team.", 58, 402, 19);
 		text(window, "Linked members cannot share.", 58, 428, 19);
 		text(window, "Click streets to select them.", 58, 454, 19);
-		crewSubmit.updateHover(mouse);
-		claimButton.updateHover(mouse);
+		altButton.updateHover(mouse);
+		actionButton.updateHover(mouse);
 		if (fontLoaded)
 		{
-			crewSubmit.draw(window, font);
-			claimButton.draw(window, font);
+			altButton.draw(window, font);
+			actionButton.draw(window, font);
 		}
 	}
 	text(window, "Mistakes: " + intToString(crew.getMistakes()), 58, 610, 21);
@@ -1253,6 +1374,351 @@ void GameplayScreen::drawCrew(RenderWindow& window, Vector2f mouse)
 		}
 	}
 	ink(window, "Selected streets: " + intToString(selected), 1210, 658, 19);
+
+	plaque(window, 22, 790, 1135, 78);
+	text(window, feedback, 45, 814, 21);
+	restart.updateHover(mouse);
+	back.updateHover(mouse);
+	if (fontLoaded)
+	{
+		restart.draw(window, font);
+		back.draw(window, font);
+	}
+	if (showResult)
+	{
+		drawResultPopup(window);
+	}
+}
+
+// ======================= Act 5 (Student 2) =======================
+// Level 5.1 Find the Weak Point (LowLink) and level 5.2 Escape Capacity (Edmonds-Karp).
+// The rules live in WeakPointChallenge and FlowChallenge. This code only turns clicks into
+// calls to those classes and draws the result.
+
+void GameplayScreen::weakClick(Vector2f mouse)
+{
+	if (result != -1)
+	{
+		return;
+	}
+	const Graph& graph = manager.getGraph();
+	if (actionButton.contains(mouse))
+	{
+		playSound(AudioManager::BUTTON_CLICK);
+		int before = weak.getMistakes();
+		if (weak.submit(graph, edges, vertices))
+		{
+			if (weak.isFinished())
+			{
+				feedback = "Correct! Removing C, D or F splits the network.";
+			}
+			else
+			{
+				// Round 1 is solved: same network, new question. Clear the selection.
+				manager.loadRound(1);
+				weak.startNextRound(manager.getGraph());
+				clearSelection();
+				feedback = "Bridges found! Now select every district whose removal splits the network.";
+			}
+		}
+		else
+		{
+			feedback = weak.getReason();
+			if (weak.getMistakes() > before && mistakes() * manager.getLevel().mistakePenalty < manager.getLevel().maxHeat)
+			{
+				playSound(AudioManager::ALARM);
+			}
+		}
+		endCheck(weak.isFinished());
+		return;
+	}
+	if (weak.getRound() == 0)
+	{
+		// Round 1: the answer is a set of streets.
+		if (renderer.pickVertex(graph, mouse) >= 0)
+		{
+			return;
+		}
+		int id = renderer.pickEdge(graph, mouse);
+		if (id >= 0)
+		{
+			edges[id] = !edges[id];
+			playSound(AudioManager::BUTTON_CLICK);
+		}
+	}
+	else
+	{
+		// Round 2: the answer is a set of districts (chests).
+		int id = renderer.pickVertex(graph, mouse);
+		if (id >= 0)
+		{
+			vertices[id] = !vertices[id];
+			playSound(AudioManager::CHEST_OPENING);
+		}
+	}
+}
+
+void GameplayScreen::flowClick(Vector2f mouse)
+{
+	if (result != -1)
+	{
+		return;
+	}
+	const Graph& graph = manager.getGraph();
+	bool alive = mistakes() * manager.getLevel().mistakePenalty < manager.getLevel().maxHeat;
+	if (actionButton.contains(mouse))
+	{
+		playSound(AudioManager::BUTTON_CLICK);
+		if (flow.isVerified())
+		{
+			// The cut was shown; "Finish" ends the level.
+			flow.finish();
+			feedback = "Escape route secured.";
+			endCheck(flow.isFinished());
+			return;
+		}
+		if (flow.declareNoMorePaths(graph))
+		{
+			feedback = "Correct! Max flow " + intToString(flow.getMaxFlow()) + " = min cut " + intToString(flow.getMinCut()) + ". The cut streets are marked. Press Finish.";
+			actionButton.setLabel("Finish");
+		}
+		else
+		{
+			feedback = flow.getReason();
+			if (mistakes() * manager.getLevel().mistakePenalty < manager.getLevel().maxHeat)
+			{
+				playSound(AudioManager::ALARM);
+			}
+		}
+		endCheck(false);
+		return;
+	}
+	if (flow.isVerified())
+	{
+		return;
+	}
+	if (altButton.contains(mouse))
+	{
+		playSound(AudioManager::BUTTON_CLICK);
+		flow.clearPath();
+		feedback = "Path cleared. Start again at S.";
+		return;
+	}
+	int id = renderer.pickVertex(graph, mouse);
+	if (id < 0)
+	{
+		return;
+	}
+	int outcome = flow.choose(graph, id);
+	if (outcome == FlowChallenge::STEP)
+	{
+		playSound(AudioManager::CHEST_OPENING);
+		feedback = "Added " + graph.getVertex(id)->label + " to the path. Keep going until T.";
+	}
+	else if (outcome == FlowChallenge::PUSHED)
+	{
+		playSound(AudioManager::CHEST_OPENING);
+		feedback = "Pushed " + intToString(flow.getLastPush()) + " along the path. Total flow: " + intToString(flow.getTotalFlow()) + ". Build another path, or press No more paths.";
+	}
+	else if (outcome == FlowChallenge::MISTAKE)
+	{
+		feedback = flow.getReason();
+		if (alive && mistakes() * manager.getLevel().mistakePenalty < manager.getLevel().maxHeat)
+		{
+			playSound(AudioManager::ALARM);
+		}
+	}
+	else if (!flow.getReason().empty())
+	{
+		feedback = flow.getReason();
+	}
+	endCheck(false);
+}
+
+void GameplayScreen::drawWeak(RenderWindow& window, Vector2f mouse)
+{
+	const Graph& graph = manager.getGraph();
+	bool streets = weak.getRound() == 0;
+	panel(window, missionTexture, missionLoaded, 18, 210, 380, 520);
+	centered(window, "MISSION", 208, 345, 27);
+	text(window, "Round " + intToString(weak.getRound() + 1) + " / 2", 58, 372, 22);
+	if (result == -1)
+	{
+		text(window, streets ? "Select every bridge street:" : "Select every cut district:", 58, 402, 19);
+		text(window, streets ? "cutting it splits the city." : "removing it splits the city.", 58, 430, 19);
+		text(window, streets ? "Click streets, then Submit." : "Click chests, then Submit.", 58, 458, 19);
+		actionButton.updateHover(mouse);
+		if (fontLoaded)
+		{
+			actionButton.draw(window, font);
+		}
+	}
+	text(window, "Mistakes: " + intToString(weak.getMistakes()), 58, 610, 21);
+	text(window, "Progress: " + intToString(weak.getProgress()) + " / 2", 58, 637, 21);
+
+	// Every chest shows LowLink's numbers: d = discovery order, l = low value. A chosen district gets [x].
+	centered(window, "CITY NETWORK", 800, 245, 25);
+	int states[50];
+	string captions[50];
+	string edgeLabels[250];
+	for (int v = 0; v < graph.getVertexCount(); v++)
+	{
+		states[v] = vertices[v] ? 1 : 0;
+		captions[v] = "d" + intToString(weak.getDiscovery(v)) + " l" + intToString(weak.getLow(v)) + (vertices[v] ? " [x]" : "");
+	}
+	for (int i = 0; i < graph.getEdgeCount(); i++)
+	{
+		edgeLabels[i] = edges[i] ? "chosen" : "";
+	}
+	renderer.drawStates(window, graph, states, edges, mouse, captions, edgeLabels, true);
+	plaque(window, 510, 686, 580, 62);
+	centered(window, "UNDIRECTED GRAPH", 800, 703, 23);
+	centered(window, "d = discovery order, l = lowest d reachable", 800, 731, 18);
+
+	// Side panel: the algorithm's numbers, the current selection, and the rule LowLink uses.
+	panel(window, logTexture, logLoaded, 1155, 210, 430, 560);
+	centered(window, "LOWLINK RECORDS", 1390, 273, 24);
+	ink(window, "DFS numbers", 1210, 366, 21);
+	for (int v = 0; v < graph.getVertexCount(); v++)
+	{
+		ink(window, graph.getVertex(v)->label + ":   d " + intToString(weak.getDiscovery(v)) + "    low " + intToString(weak.getLow(v)), 1210, 394.f + v * 25, 20);
+	}
+	int chosenEdges = 0, chosenVertices = 0;
+	string edgeList, vertexList;
+	for (int i = 0; i < graph.getEdgeCount(); i++)
+	{
+		if (edges[i])
+		{
+			chosenEdges++;
+			edgeList += (edgeList.empty() ? "" : ", ") + graph.getVertex(graph.getEdge(i)->from)->label + "-" + graph.getVertex(graph.getEdge(i)->to)->label;
+		}
+	}
+	for (int v = 0; v < graph.getVertexCount(); v++)
+	{
+		if (vertices[v])
+		{
+			chosenVertices++;
+			vertexList += (vertexList.empty() ? "" : ", ") + graph.getVertex(v)->label;
+		}
+	}
+	ink(window, "Streets chosen: " + (chosenEdges == 0 ? string("none") : (chosenEdges <= 3 ? edgeList : intToString(chosenEdges))), 1210, 576, 19);
+	ink(window, "Districts chosen: " + (chosenVertices == 0 ? string("none") : (chosenVertices <= 4 ? vertexList : intToString(chosenVertices))), 1210, 600, 19);
+	ink(window, "Bridge: low[child] > d[parent]", 1210, 634, 18);
+	ink(window, "Cut point: low[child] >= d[parent]", 1210, 658, 18);
+
+	plaque(window, 22, 790, 1135, 78);
+	text(window, feedback, 45, 814, 21);
+	restart.updateHover(mouse);
+	back.updateHover(mouse);
+	if (fontLoaded)
+	{
+		restart.draw(window, font);
+		back.draw(window, font);
+	}
+	if (showResult)
+	{
+		drawResultPopup(window);
+	}
+}
+
+void GameplayScreen::drawFlow(RenderWindow& window, Vector2f mouse)
+{
+	const Graph& graph = manager.getGraph();
+	int sourceId = manager.getLevel().source, sinkId = manager.getLevel().destination;
+	bool verified = flow.isVerified();
+	panel(window, missionTexture, missionLoaded, 18, 210, 380, 520);
+	centered(window, "MISSION", 208, 345, 27);
+	text(window, verified ? "Max flow = min cut" : "Total flow: " + intToString(flow.getTotalFlow()), 58, 372, 22);
+	if (result == -1)
+	{
+		text(window, verified ? "No augmenting path is left." : "Build an augmenting path:", 58, 402, 19);
+		text(window, verified ? "The CUT streets are the" : "click S, then chests to T.", 58, 428, 19);
+		text(window, verified ? "minimum cut. Press Finish." : "Take a shortest path only.", 58, 454, 19);
+		if (!verified)
+		{
+			altButton.updateHover(mouse);
+		}
+		actionButton.updateHover(mouse);
+		if (fontLoaded)
+		{
+			if (!verified)
+			{
+				altButton.draw(window, font);
+			}
+			actionButton.draw(window, font);
+		}
+	}
+	text(window, "Mistakes: " + intToString(flow.getMistakes()), 58, 610, 21);
+	text(window, "Progress: " + intToString(flow.getProgress()) + " / 2", 58, 637, 21);
+
+	// Streets of the path being built are drawn thick; so are the min-cut streets once it is shown.
+	bool thick[250];
+	string edgeLabels[250];
+	for (int i = 0; i < graph.getEdgeCount(); i++)
+	{
+		thick[i] = verified && flow.isCutEdge(graph, i);
+		edgeLabels[i] = intToString(flow.getFlow(i)) + "/" + intToString(graph.getEdge(i)->capacity) + (thick[i] ? " CUT" : "");
+	}
+	int states[50];
+	string captions[50];
+	for (int v = 0; v < graph.getVertexCount(); v++)
+	{
+		states[v] = verified ? (flow.isSourceSide(v) ? 1 : 0) : 0;
+		captions[v] = verified ? (flow.isSourceSide(v) ? "S side" : "T side") : "";
+	}
+	for (int i = 0; i < flow.getPathLength(); i++)
+	{
+		int v = flow.getPathVertex(i);
+		states[v] = 1;
+		captions[v] = "step " + intToString(i + 1);
+		bool backward = false;
+		int street = flow.getPathStreet(graph, i, backward);
+		if (street >= 0)
+		{
+			thick[street] = true;
+			edgeLabels[street] += backward ? " undo" : " +";
+		}
+	}
+	captions[sourceId] = "source";
+	captions[sinkId] = "sink";
+	centered(window, "ESCAPE NETWORK", 800, 245, 25);
+	renderer.drawStates(window, graph, states, thick, mouse, captions, edgeLabels, true);
+	plaque(window, 510, 686, 580, 62);
+	centered(window, "DIRECTED GRAPH", 800, 703, 23);
+	centered(window, "Street label: flow / capacity", 800, 731, 18);
+
+	// Side panel: the residual network. fwd = spare capacity, back = flow that can be taken back
+	// (the reverse residual edge).
+	panel(window, logTexture, logLoaded, 1155, 210, 430, 560);
+	centered(window, "FLOW RECORDS", 1390, 273, 24);
+	ink(window, "Street   flow/cap   fwd   back", 1210, 366, 18);
+	for (int i = 0; i < graph.getEdgeCount(); i++)
+	{
+		const Edge* e = graph.getEdge(i);
+		string line = graph.getVertex(e->from)->label + " > " + graph.getVertex(e->to)->label + "     " + intToString(flow.getFlow(i)) + "/" + intToString(e->capacity) + "      " + intToString(flow.getForwardResidual(graph, i)) + "      " + intToString(flow.getBackwardResidual(i));
+		if (verified && flow.isCutEdge(graph, i))
+		{
+			line += "  CUT";
+		}
+		ink(window, line, 1210, 392.f + i * 20, 18);
+	}
+	ink(window, "Total flow: " + intToString(flow.getTotalFlow()), 1210, 584, 21);
+	string pathText;
+	for (int i = 0; i < flow.getPathLength(); i++)
+	{
+		pathText += (i > 0 ? " - " : "") + graph.getVertex(flow.getPathVertex(i))->label;
+	}
+	ink(window, "Path: " + (pathText.empty() ? string("none") : pathText), 1210, 610, 19);
+	if (verified)
+	{
+		ink(window, "Max flow " + intToString(flow.getMaxFlow()) + " = min cut " + intToString(flow.getMinCut()), 1210, 636, 19);
+		ink(window, "No augmenting path is left.", 1210, 660, 18);
+	}
+	else
+	{
+		ink(window, "Paths pushed: " + intToString(flow.getHistoryCount()), 1210, 636, 19);
+		ink(window, "A step needs fwd > 0 or back > 0.", 1210, 660, 18);
+	}
 
 	plaque(window, 22, 790, 1135, 78);
 	text(window, feedback, 45, 814, 21);

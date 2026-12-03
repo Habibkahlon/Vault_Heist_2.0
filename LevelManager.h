@@ -12,6 +12,8 @@ private:
 	void loadLevel1_2();
 	void loadLevel4_1(int round);
 	void loadLevel4_2(int round);
+	void loadLevel5_1();
+	void loadLevel5_2();
 public:
 	bool loadLevel(int act, int level);
 	// Act 4 levels have two rounds with two different graphs: 0 = first graph, 1 = graph with the extra edge.

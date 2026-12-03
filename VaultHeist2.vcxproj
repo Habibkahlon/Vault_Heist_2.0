@@ -121,6 +121,8 @@ xcopy /y /d "$(SfmlDir)\bin\sfml-audio-3.dll" "$(OutDir)" &gt;nul</Command>
     <ClCompile Include="ScoutChallenge.cpp" />
     <ClCompile Include="ScheduleChallenge.cpp" />
     <ClCompile Include="CrewChallenge.cpp" />
+    <ClCompile Include="WeakPointChallenge.cpp" />
+    <ClCompile Include="FlowChallenge.cpp" />
     <ClCompile Include="UIButton.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -157,6 +159,8 @@ xcopy /y /d "$(SfmlDir)\bin\sfml-audio-3.dll" "$(OutDir)" &gt;nul</Command>
     <ClInclude Include="ScoutChallenge.h" />
     <ClInclude Include="ScheduleChallenge.h" />
     <ClInclude Include="CrewChallenge.h" />
+    <ClInclude Include="WeakPointChallenge.h" />
+    <ClInclude Include="FlowChallenge.h" />
     <ClInclude Include="UIButton.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
