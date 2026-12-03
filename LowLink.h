@@ -15,6 +15,7 @@ private:
 	void lowLinkVisit(const Graph& graph, int vertex, int parentEdge, int& timer, AlgorithmState& state);
 
 public:
+	LowLink();
 	void findBridges(const Graph& graph, AlgorithmState& state);
 	void findArticulationPoints(const Graph& graph, AlgorithmState& state);
 

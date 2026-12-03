@@ -5,6 +5,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "VaultHeist2", "VaultHeist2.vcxproj", "{7D2E4B31-9C5A-4F60-B1D2-2E3F4A5B6C71}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Student2-test", "tests\Student2-test\Student2-test.vcxproj", "{A1B2C3D4-0101-4000-8000-000000000101}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -15,6 +17,10 @@ Global
 		{7D2E4B31-9C5A-4F60-B1D2-2E3F4A5B6C71}.Debug|x64.Build.0 = Debug|x64
 		{7D2E4B31-9C5A-4F60-B1D2-2E3F4A5B6C71}.Release|x64.ActiveCfg = Release|x64
 		{7D2E4B31-9C5A-4F60-B1D2-2E3F4A5B6C71}.Release|x64.Build.0 = Release|x64
+		{A1B2C3D4-0101-4000-8000-000000000101}.Debug|x64.ActiveCfg = Debug|x64
+		{A1B2C3D4-0101-4000-8000-000000000101}.Debug|x64.Build.0 = Debug|x64
+		{A1B2C3D4-0101-4000-8000-000000000101}.Release|x64.ActiveCfg = Release|x64
+		{A1B2C3D4-0101-4000-8000-000000000101}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

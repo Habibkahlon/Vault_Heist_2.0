@@ -13,6 +13,7 @@ private:
 	int conflictEdge;
 
 public:
+	Bipartite();
 	void run(const Graph& graph, AlgorithmState& state);
 
 	int getColor(int vertex) const;

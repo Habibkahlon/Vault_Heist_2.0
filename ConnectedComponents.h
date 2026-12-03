@@ -10,6 +10,7 @@ private:
 	int componentCount;
 
 public:
+	ConnectedComponents();
 	void run(const Graph& graph, AlgorithmState& state);
 
 	int getComponent(int vertex) const;

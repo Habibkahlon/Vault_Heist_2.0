@@ -11,6 +11,7 @@ private:
 	bool cycleVisit(const Graph& graph, int vertex, int parentEdge, AlgorithmState& state);
 
 public:
+	CycleDetection();
 	void run(const Graph& graph, AlgorithmState& state);
 
 	bool hasCycle() const;

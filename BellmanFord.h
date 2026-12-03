@@ -14,6 +14,7 @@ private:
 	bool negativeCycleDetected;
 
 public:
+	BellmanFord();
 	void run(const Graph& graph, int source, AlgorithmState& state);
 
 	int getDistance(int vertex) const;

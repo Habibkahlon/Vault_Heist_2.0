@@ -16,6 +16,7 @@ private:
 	MinHeap heap;
 
 public:
+	Prim();
 	void run(const Graph& graph, int start, AlgorithmState& state);
 
 	int getKey(int vertex) const;

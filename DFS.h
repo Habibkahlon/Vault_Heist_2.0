@@ -16,6 +16,7 @@ private:
 	void dfsVisit(const Graph& graph, int vertex, AlgorithmState& state);
 
 public:
+	DFS();
 	void run(const Graph& graph, int start, AlgorithmState& state);
 
 	int getTraversalCount() const;

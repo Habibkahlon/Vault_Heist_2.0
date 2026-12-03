@@ -1,0 +1,87 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{A1B2C3D4-0101-4000-8000-000000000101}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>Student2_test</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration">
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration">
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(SolutionDir)bin\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)obj\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
+    <LocalDebuggerWorkingDirectory>$(SolutionDir)</LocalDebuggerWorkingDirectory>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\..;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Condition="'$(Configuration)'=='Debug'">
+      <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Condition="'$(Configuration)'=='Release'">
+      <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="Student2-test.cpp" />
+    <ClCompile Include="..\..\Graph.cpp" />
+    <ClCompile Include="..\..\AlgorithmState.cpp" />
+    <ClCompile Include="..\..\BFS.cpp" />
+    <ClCompile Include="..\..\DFS.cpp" />
+    <ClCompile Include="..\..\ConnectedComponents.cpp" />
+    <ClCompile Include="..\..\CycleDetection.cpp" />
+    <ClCompile Include="..\..\BellmanFord.cpp" />
+    <ClCompile Include="..\..\Prim.cpp" />
+    <ClCompile Include="..\..\Bipartite.cpp" />
+    <ClCompile Include="..\..\LowLink.cpp" />
+    <ClCompile Include="..\..\MinHeap.cpp" />
+    <ClCompile Include="..\..\NumberToString.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\Graph.h" />
+    <ClInclude Include="..\..\AlgorithmState.h" />
+    <ClInclude Include="..\..\BFS.h" />
+    <ClInclude Include="..\..\DFS.h" />
+    <ClInclude Include="..\..\ConnectedComponents.h" />
+    <ClInclude Include="..\..\CycleDetection.h" />
+    <ClInclude Include="..\..\BellmanFord.h" />
+    <ClInclude Include="..\..\Prim.h" />
+    <ClInclude Include="..\..\Bipartite.h" />
+    <ClInclude Include="..\..\LowLink.h" />
+    <ClInclude Include="..\..\MinHeap.h" />
+    <ClInclude Include="..\..\NumberToString.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
