@@ -139,6 +139,31 @@ void ChestRenderer::draw(RenderWindow& window, const string& value, Vector2f pos
 }
 
 
+void ChestRenderer::drawCaption(RenderWindow& window, const string& textValue, Vector2f chestPosition)
+{
+	if (!fontLoaded)
+	{
+		return;
+	}
+	Text label(font, textValue, 20);
+	label.setStyle(Text::Bold);
+	label.setFillColor(Color(255, 231, 180));
+	FloatRect bounds = label.getLocalBounds();
+	label.setOrigin({bounds.position.x + bounds.size.x / 2.0f, bounds.position.y + bounds.size.y / 2.0f});
+	float y = chestPosition.y + chestHeight / 2.0f + 16.0f;
+	label.setPosition({chestPosition.x, y});
+
+	// Dark tag behind the text so it stays readable on any background.
+	RectangleShape tag({bounds.size.x + 18.0f, bounds.size.y + 12.0f});
+	tag.setOrigin({tag.getSize().x / 2.0f, tag.getSize().y / 2.0f});
+	tag.setPosition({chestPosition.x, y});
+	tag.setFillColor(Color(29, 17, 49, 225));
+	tag.setOutlineColor(Color(230, 174, 70));
+	tag.setOutlineThickness(2.0f);
+	window.draw(tag);
+	window.draw(label);
+}
+
 bool ChestRenderer::contains(Vector2f chestPosition, Vector2f mousePosition) const
 {
 	return mousePosition.x >= chestPosition.x - chestWidth / 2.0f &&

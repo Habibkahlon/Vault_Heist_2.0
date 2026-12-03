@@ -2,6 +2,8 @@
 #include "LevelManager.h"
 #include "MapChallenge.h"
 #include "ScoutChallenge.h"
+#include "ScheduleChallenge.h"
+#include "CrewChallenge.h"
 #include "GraphRenderer.h"
 #include "UIButton.h"
 #include "AudioManager.h"
@@ -23,6 +25,17 @@ private:
 	void scoutAdvance();
 	void drawScout(RenderWindow& window, Vector2f mouse);
 	bool scouting() const;
+	// Act 4 (Student 2): level 4.1 topological sort, level 4.2 bipartite
+	ScheduleChallenge schedule;
+	CrewChallenge crew;
+	UIButton claimButton, crewSubmit;   // "Impossible" / "Not bipartite", and "Submit teams"
+	bool scheduling() const;
+	bool crewing() const;
+	void scheduleClick(Vector2f mouse);
+	void crewClick(Vector2f mouse);
+	void act4Check(bool levelSolved);
+	void drawSchedule(RenderWindow& window, Vector2f mouse);
+	void drawCrew(RenderWindow& window, Vector2f mouse);
 	int mistakes() const;
 	int progress() const;
 	int total() const;

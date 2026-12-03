@@ -33,6 +33,8 @@ GameplayScreen::GameplayScreen()
 	popupRetry.setup("Retry", 450, 650, 200, 60);
 	popupSelect.setup("Level Select", 690, 650, 220, 60);
 	popupNext.setup("Next Level", 950, 650, 200, 60);
+	claimButton.setup("Impossible", 85, 548, 240, 48);
+	crewSubmit.setup("Submit teams", 85, 490, 240, 48);
 	starLoaded = starTexture.loadFromFile("assets/images/level_selection/star.png");
 	showResult = false;
 	leaving = false;
@@ -88,12 +90,30 @@ bool GameplayScreen::open(int act, int level)
 	{
 		scout.reset(manager.getGraph());
 	}
+	if (scheduling())
+	{
+		schedule.reset(manager.getGraph());
+		claimButton.setLabel("Impossible");
+	}
+	if (crewing())
+	{
+		crew.reset(manager.getGraph());
+		claimButton.setLabel("Not bipartite");
+	}
 	clearSelection();
 	result = -1;
 	tab = 0;
 	leaving = false;
 	nextRequested = false;
 	feedback = scouting() ? "Start at A. Follow adjacency order when there is a tie." : "Select an answer, then Submit.";
+	if (scheduling())
+	{
+		feedback = "Pick a task whose arrows-in are all done.";
+	}
+	else if (crewing())
+	{
+		feedback = "Click chests to assign teams. Linked members must be on different teams.";
+	}
 	return true;
 }
 void GameplayScreen::handleEvent(const Event& event, RenderWindow& window)
@@ -146,6 +166,16 @@ void GameplayScreen::handleEvent(const Event& event, RenderWindow& window)
 	if (scouting())
 	{
 		scoutClick(mouse);
+		return;
+	}
+	if (scheduling())
+	{
+		scheduleClick(mouse);
+		return;
+	}
+	if (crewing())
+	{
+		crewClick(mouse);
 		return;
 	}
 	for (int i = 0; i < 3; i++)
@@ -352,6 +382,16 @@ void GameplayScreen::draw(RenderWindow& window)
 		drawScout(window, mouse);
 		return;
 	}
+	if (scheduling())
+	{
+		drawSchedule(window, mouse);
+		return;
+	}
+	if (crewing())
+	{
+		drawCrew(window, mouse);
+		return;
+	}
 	panel(window, missionTexture, missionLoaded, 18, 210, 380, 520);
 	centered(window, "MISSION", 208, 345, 27);
 	text(window, "Question " + intToString(q < 7 ? q + 1 : 7) + " / 7", 58, 372, 22);
@@ -521,7 +561,7 @@ void GameplayScreen::drawResultPopup(RenderWindow& window)
 		heading.setPosition({800.f, 235.f});
 		window.draw(heading);
 	}
-	centered(window, won ? (scouting() ? "Districts scouted successfully!" : "City mapped successfully!") : "Heat exhausted. Try again!", 800, 290, 25);
+	centered(window, won ? (scheduling() ? "Heist scheduled successfully!" : (crewing() ? "Crew assigned successfully!" : (scouting() ? "Districts scouted successfully!" : "City mapped successfully!"))) : "Heat exhausted. Try again!", 800, 290, 25);
 
 	// Retain the original campaign star sprites.
 	if (starLoaded)
@@ -549,6 +589,31 @@ void GameplayScreen::drawResultPopup(RenderWindow& window)
 	{
 		centered(window, "BFS: " + scout.order(manager.getGraph(), true, false) + "    DFS: " + scout.order(manager.getGraph(), true, true), 800, 525, 23);
 		centered(window, "Components: " + intToString(scout.componentCount()) + "    Cycle: " + (scout.hasCycle() ? "Yes" : "No"), 800, 560, 23);
+	}
+	else if (scheduling())
+	{
+		// One of the valid orders of the first plan (any order that respects every arrow is correct).
+		string order = "Round 1, one valid order: ";
+		for (int i = 0; i < schedule.getReferenceCount(); i++)
+		{
+			order += (i > 0 ? " - " : "") + manager.getGraph().getVertex(schedule.getReferenceVertex(i))->label;
+		}
+		centered(window, order, 800, 525, 23);
+		centered(window, "Round 2: C - D - F - C is a cycle, so no schedule exists", 800, 560, 23);
+	}
+	else if (crewing())
+	{
+		string teams[2] = {"Team 1:", "Team 2:"};
+		for (int v = 0; v < manager.getGraph().getVertexCount(); v++)
+		{
+			int t = crew.getReferenceTeam(v);
+			if (t == 1 || t == 2)
+			{
+				teams[t - 1] += " " + manager.getGraph().getVertex(v)->label;
+			}
+		}
+		centered(window, "Round 1:  " + teams[0] + "    " + teams[1], 800, 525, 23);
+		centered(window, "Round 2: B - D - E is an odd cycle, so it cannot be split", 800, 560, 23);
 	}
 	else
 	{
@@ -588,17 +653,41 @@ const string& GameplayScreen::getTitle() const
 {
 	return manager.getLevel().title;
 }
+bool GameplayScreen::scheduling() const
+{
+	return manager.getLevel().act == 4 && manager.getLevel().level == 1;
+}
+bool GameplayScreen::crewing() const
+{
+	return manager.getLevel().act == 4 && manager.getLevel().level == 2;
+}
 int GameplayScreen::mistakes() const
 {
+	if (scheduling())
+	{
+		return schedule.getMistakes();
+	}
+	if (crewing())
+	{
+		return crew.getMistakes();
+	}
 	return scouting() ? scout.getMistakes() : challenge.getMistakes();
 }
 int GameplayScreen::progress() const
 {
+	if (scheduling())
+	{
+		return schedule.getProgress();
+	}
+	if (crewing())
+	{
+		return crew.getProgress();
+	}
 	return scouting() ? scout.getStage() : challenge.getQuestion();
 }
 int GameplayScreen::total() const
 {
-	return scouting() ? 4 : 7;
+	return (scheduling() || crewing()) ? 2 : (scouting() ? 4 : 7);
 }
 void GameplayScreen::scoutAdvance()
 {
@@ -841,6 +930,330 @@ void GameplayScreen::drawScout(RenderWindow& window, Vector2f mouse)
 		ink(window, "Inspect disconnected groups", 1210, 480, 20);
 		ink(window, "and closed paths in the graph.", 1210, 510, 20);
 	}
+	plaque(window, 22, 790, 1135, 78);
+	text(window, feedback, 45, 814, 21);
+	restart.updateHover(mouse);
+	back.updateHover(mouse);
+	if (fontLoaded)
+	{
+		restart.draw(window, font);
+		back.draw(window, font);
+	}
+	if (showResult)
+	{
+		drawResultPopup(window);
+	}
+}
+
+// ======================= Act 4 (Student 2) =======================
+// Level 4.1 Schedule the Heist (topological sort) and level 4.2 Crew Assignment (bipartite).
+// The rules live in ScheduleChallenge and CrewChallenge. This code only turns clicks into
+// calls to those classes and draws the result.
+
+// Shared by both Act 4 levels. First the heat check (too many mistakes means defeat),
+// then the victory check. Stars depend only on mistakes: 0 -> 3 stars, 1 -> 2 stars, more -> 1 star.
+void GameplayScreen::act4Check(bool levelSolved)
+{
+	if (mistakes() * manager.getLevel().mistakePenalty >= manager.getLevel().maxHeat)
+	{
+		result = 0;
+		showResult = true;
+		playSound(AudioManager::DEFEAT);
+	}
+	else if (levelSolved)
+	{
+		result = mistakes() == 0 ? 3 : (mistakes() == 1 ? 2 : 1);
+		showResult = true;
+		playSound(AudioManager::VICTORY);
+	}
+}
+
+void GameplayScreen::scheduleClick(Vector2f mouse)
+{
+	if (result != -1)
+	{
+		return;
+	}
+	const Graph& graph = manager.getGraph();
+	bool alive = mistakes() * manager.getLevel().mistakePenalty < manager.getLevel().maxHeat;
+	if (claimButton.contains(mouse))
+	{
+		playSound(AudioManager::BUTTON_CLICK);
+		if (schedule.declareImpossible())
+		{
+			feedback = "Correct! The plan has a cycle, so no valid schedule exists.";
+		}
+		else
+		{
+			feedback = schedule.getReason();
+			if (mistakes() * manager.getLevel().mistakePenalty < manager.getLevel().maxHeat)
+			{
+				playSound(AudioManager::ALARM);
+			}
+		}
+		act4Check(schedule.isFinished());
+		return;
+	}
+	int id = renderer.pickVertex(graph, mouse);
+	if (id < 0 || schedule.isScheduled(id))
+	{
+		return;
+	}
+	if (schedule.choose(graph, id))
+	{
+		playSound(AudioManager::CHEST_OPENING);
+		feedback = "Scheduled " + graph.getVertex(id)->label + ". Pick the next task.";
+		if (schedule.isRoundDone())
+		{
+			// Round 1 is solved: swap in the second graph (one extra dependency) and restart Kahn's state.
+			manager.loadRound(1);
+			schedule.startNextRound(manager.getGraph());
+			feedback = "Plan complete! A new dependency arrived. Can every task still be scheduled?";
+		}
+		else if (schedule.getReadyCount(graph) == 0)
+		{
+			feedback = "The queue is empty but tasks are left. What does that mean?";
+		}
+	}
+	else
+	{
+		feedback = schedule.getReason();
+		if (alive && mistakes() * manager.getLevel().mistakePenalty < manager.getLevel().maxHeat)
+		{
+			playSound(AudioManager::ALARM);
+		}
+	}
+	act4Check(false);
+}
+
+void GameplayScreen::crewClick(Vector2f mouse)
+{
+	if (result != -1)
+	{
+		return;
+	}
+	const Graph& graph = manager.getGraph();
+	int before = crew.getMistakes();
+	if (crewSubmit.contains(mouse))
+	{
+		playSound(AudioManager::BUTTON_CLICK);
+		if (crew.submitTeams(graph))
+		{
+			// Round 1 is solved: swap in the second graph (one extra rivalry) and clear the teams.
+			manager.loadRound(1);
+			crew.startNextRound(manager.getGraph());
+			clearSelection();
+			feedback = "Teams accepted! A new rivalry appeared. Can the crew still be split?";
+		}
+		else
+		{
+			feedback = crew.getReason();
+			if (crew.getMistakes() > before && mistakes() * manager.getLevel().mistakePenalty < manager.getLevel().maxHeat)
+			{
+				playSound(AudioManager::ALARM);
+			}
+		}
+		act4Check(false);
+		return;
+	}
+	if (claimButton.contains(mouse))
+	{
+		playSound(AudioManager::BUTTON_CLICK);
+		if (crew.declareNotBipartite(graph, edges))
+		{
+			feedback = "Correct! An odd cycle can never be split into two teams.";
+		}
+		else
+		{
+			feedback = crew.getReason();
+			if (crew.getMistakes() > before && mistakes() * manager.getLevel().mistakePenalty < manager.getLevel().maxHeat)
+			{
+				playSound(AudioManager::ALARM);
+			}
+		}
+		act4Check(crew.isFinished());
+		return;
+	}
+	int id = renderer.pickVertex(graph, mouse);
+	if (id >= 0)
+	{
+		crew.cycleTeam(id);
+		playSound(AudioManager::CHEST_OPENING);
+		return;
+	}
+	id = renderer.pickEdge(graph, mouse);
+	if (id >= 0)
+	{
+		edges[id] = !edges[id];
+		playSound(AudioManager::BUTTON_CLICK);
+	}
+}
+
+void GameplayScreen::drawSchedule(RenderWindow& window, Vector2f mouse)
+{
+	const Graph& graph = manager.getGraph();
+	panel(window, missionTexture, missionLoaded, 18, 210, 380, 520);
+	centered(window, "MISSION", 208, 345, 27);
+	text(window, "Round " + intToString(schedule.getRound() + 1) + " / 2", 58, 372, 22);
+	if (result == -1)
+	{
+		text(window, "Click tasks in a valid order.", 58, 402, 19);
+		text(window, "Arrows-in must be done first.", 58, 430, 19);
+		text(window, "If a cycle blocks the plan,", 58, 475, 19);
+		text(window, "press Impossible.", 58, 501, 19);
+		claimButton.updateHover(mouse);
+		if (fontLoaded)
+		{
+			claimButton.draw(window, font);
+		}
+	}
+	text(window, "Mistakes: " + intToString(schedule.getMistakes()), 58, 610, 21);
+	text(window, "Progress: " + intToString(schedule.getProgress()) + " / 2", 58, 637, 21);
+
+	// Every chest shows its Kahn in-degree ("in: n") or, once scheduled, its place in the order ("#k").
+	centered(window, "HEIST PLAN", 800, 245, 25);
+	int states[50];
+	string captions[50];
+	for (int v = 0; v < graph.getVertexCount(); v++)
+	{
+		states[v] = 0;
+		captions[v] = "in: " + intToString(schedule.getRemainingInDegree(graph, v));
+	}
+	for (int i = 0; i < schedule.getScheduledCount(); i++)
+	{
+		int v = schedule.getScheduledVertex(i);
+		states[v] = 1;
+		captions[v] = "#" + intToString(i + 1);
+	}
+	renderer.drawStates(window, graph, states, edges, mouse, captions);
+	plaque(window, 510, 686, 580, 62);
+	centered(window, "DIRECTED GRAPH", 800, 703, 23);
+	centered(window, "An arrow means: first task, then second", 800, 731, 18);
+
+	// Side panel: the state of Kahn's algorithm.
+	panel(window, logTexture, logLoaded, 1155, 210, 430, 560);
+	centered(window, "SCHEDULE RECORDS", 1390, 273, 24);
+	ink(window, "In-degree table (Kahn)", 1210, 366, 21);
+	for (int v = 0; v < graph.getVertexCount(); v++)
+	{
+		string line = graph.getVertex(v)->label + ":  " + intToString(schedule.getRemainingInDegree(graph, v));
+		if (schedule.isScheduled(v))
+		{
+			line += "   done";
+		}
+		ink(window, line, 1210, 394.f + v * 25, 20);
+	}
+	ink(window, "Queue (in-degree 0)", 1210, 552, 21);
+	string queue;
+	for (int i = 0; i < schedule.getReadyCount(graph); i++)
+	{
+		queue += graph.getVertex(schedule.getReadyVertex(graph, i))->label + "  ";
+	}
+	ink(window, queue.empty() ? "Empty" : queue, 1210, 578, 22);
+	ink(window, "Schedule so far", 1210, 616, 21);
+	string done;
+	for (int i = 0; i < schedule.getScheduledCount(); i++)
+	{
+		done += (i > 0 ? " - " : "") + graph.getVertex(schedule.getScheduledVertex(i))->label;
+	}
+	ink(window, done.empty() ? "Empty" : done, 1210, 642, 22);
+
+	plaque(window, 22, 790, 1135, 78);
+	text(window, feedback, 45, 814, 21);
+	restart.updateHover(mouse);
+	back.updateHover(mouse);
+	if (fontLoaded)
+	{
+		restart.draw(window, font);
+		back.draw(window, font);
+	}
+	if (showResult)
+	{
+		drawResultPopup(window);
+	}
+}
+
+void GameplayScreen::drawCrew(RenderWindow& window, Vector2f mouse)
+{
+	const Graph& graph = manager.getGraph();
+	panel(window, missionTexture, missionLoaded, 18, 210, 380, 520);
+	centered(window, "MISSION", 208, 345, 27);
+	text(window, "Round " + intToString(crew.getRound() + 1) + " / 2", 58, 372, 22);
+	if (result == -1)
+	{
+		text(window, "Click a chest to set its team.", 58, 402, 19);
+		text(window, "Linked members cannot share.", 58, 428, 19);
+		text(window, "Click streets to select them.", 58, 454, 19);
+		crewSubmit.updateHover(mouse);
+		claimButton.updateHover(mouse);
+		if (fontLoaded)
+		{
+			crewSubmit.draw(window, font);
+			claimButton.draw(window, font);
+		}
+	}
+	text(window, "Mistakes: " + intToString(crew.getMistakes()), 58, 610, 21);
+	text(window, "Progress: " + intToString(crew.getProgress()) + " / 2", 58, 637, 21);
+
+	// The team is shown by the chest picture AND by the "Team 1" / "Team 2" tag, never by colour alone.
+	centered(window, "CREW NETWORK", 800, 245, 25);
+	int states[50];
+	string captions[50];
+	for (int v = 0; v < graph.getVertexCount(); v++)
+	{
+		int t = crew.getTeam(v);
+		states[v] = t == 1 ? 1 : (t == 2 ? 3 : 0);
+		captions[v] = t == 0 ? "no team" : "Team " + intToString(t);
+	}
+	renderer.drawStates(window, graph, states, edges, mouse, captions);
+	plaque(window, 510, 686, 580, 62);
+	centered(window, "UNDIRECTED GRAPH", 800, 703, 23);
+	centered(window, "A street links members who cannot share a team", 800, 731, 18);
+
+	// Side panel: the two teams and the conflicts of the current assignment.
+	panel(window, logTexture, logLoaded, 1155, 210, 430, 560);
+	centered(window, "CREW RECORDS", 1390, 273, 24);
+	float y = 366;
+	for (int t = 1; t <= 2; t++)
+	{
+		ink(window, "Team " + intToString(t) + "  (" + intToString(crew.getTeamSize(graph, t)) + ")", 1210, y, 21);
+		string members;
+		for (int i = 0; i < crew.getTeamSize(graph, t); i++)
+		{
+			members += graph.getVertex(crew.getTeamVertex(graph, t, i))->label + "  ";
+		}
+		ink(window, members.empty() ? "Empty" : members, 1210, y + 26, 22);
+		y += 70;
+	}
+	ink(window, "No team  (" + intToString(crew.getTeamSize(graph, 0)) + ")", 1210, y, 21);
+	string waiting;
+	for (int i = 0; i < crew.getTeamSize(graph, 0); i++)
+	{
+		waiting += graph.getVertex(crew.getTeamVertex(graph, 0, i))->label + "  ";
+	}
+	ink(window, waiting.empty() ? "Empty" : waiting, 1210, y + 26, 22);
+	y += 68;
+	ink(window, "Linked pairs on one team: " + intToString(crew.getConflictCount(graph)), 1210, y, 19);
+	int shown = 0;
+	for (int i = 0; i < graph.getEdgeCount() && shown < 2; i++)
+	{
+		if (crew.isConflict(graph, i))
+		{
+			const Edge* e = graph.getEdge(i);
+			ink(window, graph.getVertex(e->from)->label + " - " + graph.getVertex(e->to)->label, 1210, y + 26 + shown * 24, 21);
+			shown++;
+		}
+	}
+	int selected = 0;
+	for (int i = 0; i < graph.getEdgeCount(); i++)
+	{
+		if (edges[i])
+		{
+			selected++;
+		}
+	}
+	ink(window, "Selected streets: " + intToString(selected), 1210, 658, 19);
+
 	plaque(window, 22, 790, 1135, 78);
 	text(window, feedback, 45, 814, 21);
 	restart.updateHover(mouse);
