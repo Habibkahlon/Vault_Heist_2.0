@@ -54,6 +54,7 @@ void EdmondsKarp::run(const Graph& graph, int source, int sink, AlgorithmState& 
 		// Find the bottleneck capacity
 		int curr = sink;
 
+		// Start traversing backwards from the sink
 		while (curr != source)
 		{
 			int edgeId = parentEdge[curr];
@@ -140,7 +141,7 @@ void EdmondsKarp::addResidualEdge(int from, int to, int capacity)
 	residualEdges[forwardId].to = to;
 	residualEdges[forwardId].capacity = capacity;
 	residualEdges[forwardId].reverse = reverseId;
-	residualEdges[forwardId].next = head[from];
+	residualEdges[forwardId].next = head[from];  // Connects the new edge to the previous first edge
 
 	head[from] = forwardId;
 
@@ -174,7 +175,7 @@ bool EdmondsKarp::bfs(int source, int sink)
 		int curr = queue[front++];
 
 		// Traverse residual adjacency list
-		int edgeId = head[curr];
+		int edgeId = head[curr];  // gives the first outgoing residual edge of the current vertex
 
 		while (edgeId != -1)
 		{

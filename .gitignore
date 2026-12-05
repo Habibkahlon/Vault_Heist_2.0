@@ -13,3 +13,5 @@ Release/
 # Runtime files written by the game (never committed)
 campaign_save.txt
 vault_settings.txt
+escape_campaign_save.txt
+escape_settings.txt

@@ -1,232 +1,107 @@
-
 #include "CampaignSave.h"
 #include "CampaignLevels.h"
 #include <fstream>
 
 using namespace std;
 
+// Initialize campaign progress
 CampaignSave::CampaignSave()
 {
 	highestUnlocked = 0;
-	activeSeed = 0;
-	activeLevel = -1;
+
+	// Allocate stars and initialize them to zero
 	stars = new int[CampaignLevels::totalLevels()]();
 }
 
+// Release dynamically allocated memory
 CampaignSave::~CampaignSave()
 {
 	delete[] stars;
 }
 
+// Load saved campaign progress
 bool CampaignSave::load()
 {
 	ifstream file("escape_campaign_save.txt");
 
+	// Check whether the save file exists
 	if (!file.is_open())
 	{
 		return false;
 	}
 
-	int actCount = CampaignLevels::actCount();
 	int totalLevels = CampaignLevels::totalLevels();
+	int unlocked;
 
-	int oldActs = 0;
-
-	if (!(file >> oldActs))
+	// Read and validate the highest unlocked level
+	if (!(file >> unlocked) || unlocked < 0 || unlocked >= totalLevels)
 	{
 		return false;
 	}
 
-	if (oldActs <= 0 || oldActs > actCount)
-	{
-		return false;
-	}
-
-	int* oldCounts = new int[actCount]();
-	int oldTotal = 0;
-	bool valid = true;
-
-	// Read the number of levels in each act.
-	for (int a = 0; a < actCount; a++)
-	{
-		if (!(file >> oldCounts[a]) || oldCounts[a] < 0 || oldCounts[a] > 10000)
-		{
-			valid = false;
-			break;
-		}
-
-		oldTotal += oldCounts[a];
-	}
-
-	if (!valid || oldTotal == 0)
-	{
-		delete[] oldCounts;
-		return false;
-	}
-
-	int unlocked = 0;
-
-	if (!(file >> unlocked) || unlocked < 0 || unlocked >= oldTotal)
-	{
-		delete[] oldCounts;
-		return false;
-	}
-
-	int* oldStars = new int[oldTotal]();
+	// Temporarily store loaded stars
 	int* loaded = new int[totalLevels]();
 
-	// Read the stars earned on each saved level
-	for (int i = 0; i < oldTotal; i++)
+	// Read and validate each star rating
+	for (int i = 0; i < totalLevels; i++)
 	{
-		if (!(file >> oldStars[i]) || oldStars[i] < 0 || oldStars[i] > 3)
+		if (!(file >> loaded[i]) || loaded[i] < 0 || loaded[i] > 3)
 		{
-			valid = false;
-			break;
+			delete[] loaded;
+			return false;
 		}
 	}
 
-	int savedLevel = -1;
-	int savedSeed = 0;
+	// Apply the validated progress
+	highestUnlocked = unlocked;
 
-	if (valid && !(file >> savedLevel >> savedSeed))
+	for (int i = 0; i < totalLevels; i++)
 	{
-		valid = false;
+		stars[i] = loaded[i];
 	}
 
-	int newHighestUnlocked = highestUnlocked;
-	int newActiveLevel = activeLevel;
-	int newActiveSeed = activeSeed;
-
-	if (valid)
-	{
-		int oldOffset = 0;
-
-		// Map saved stars to the current level indices.
-		for (int a = 1; a <= actCount; a++)
-		{
-			for (int l = 1; l <= oldCounts[a - 1]; l++)
-			{
-				int target = CampaignLevels::toIndex(a, l);
-
-				if (target >= 0)
-				{
-					loaded[target] = oldStars[oldOffset + l - 1];
-				}
-			}
-
-			oldOffset += oldCounts[a - 1];
-		}
-
-		// Find the act and level of the highest unlocked level.
-		int oldAct = 1;
-		int oldLevel = 1;
-		int remaining = unlocked;
-
-		for (int a = 0; a < actCount; a++)
-		{
-			if (remaining < oldCounts[a])
-			{
-				oldAct = a + 1;
-				oldLevel = remaining + 1;
-				break;
-			}
-
-			remaining -= oldCounts[a];
-		}
-
-		int frontier = CampaignLevels::toIndex(oldAct, oldLevel);
-
-		if (frontier >= 0)
-		{
-			newHighestUnlocked = frontier;
-		}
-		else
-		{
-			newHighestUnlocked = totalLevels - 1;
-		}
-
-		// Restore the active level and its random seed.
-		if (savedLevel >= 0 && savedLevel < oldTotal)
-		{
-			remaining = savedLevel;
-
-			for (int a = 0; a < actCount; a++)
-			{
-				if (remaining < oldCounts[a])
-				{
-					newActiveLevel = CampaignLevels::toIndex(a + 1, remaining + 1);
-
-					if (newActiveLevel >= 0)
-					{
-						newActiveSeed = savedSeed;
-					}
-					else
-					{
-						newActiveSeed = 0;
-					}
-
-					break;
-				}
-
-				remaining -= oldCounts[a];
-			}
-		}
-
-		// Apply the loaded progress.
-		for (int i = 0; i < totalLevels; i++)
-		{
-			stars[i] = loaded[i];
-		}
-
-		highestUnlocked = newHighestUnlocked;
-		activeLevel = newActiveLevel;
-		activeSeed = newActiveSeed;
-	}
-
-	delete[] oldCounts;
-	delete[] oldStars;
+	// Release temporary storage
 	delete[] loaded;
 
-	return valid;
+	return true;
 }
 
+// Save current campaign progress
 bool CampaignSave::save() const
 {
 	ofstream file("escape_campaign_save.txt");
 
+	// Check whether the file opened successfully
 	if (!file.is_open())
 	{
 		return false;
 	}
 
-	file << CampaignLevels::actCount() << '\n';
+	// Save the highest unlocked level
+	file << highestUnlocked << '\n';
 
-	for (int a = 1; a <= CampaignLevels::actCount(); a++)
-	{
-		file << CampaignLevels::levelsInAct(a) << ' ';
-	}
-
-	file << '\n' << highestUnlocked << '\n';
-
+	// Save the best star rating of each level
 	for (int i = 0; i < CampaignLevels::totalLevels(); i++)
 	{
 		file << stars[i] << ' ';
 	}
 
-	file << '\n' << activeLevel << ' ' << activeSeed << '\n';
+	file << '\n';
 
+	// Check for writing errors
 	return file.good();
 }
 
+// Check whether a valid level is unlocked
 bool CampaignSave::isUnlocked(int index) const
 {
-	return index >= 0 &&
-		index < CampaignLevels::totalLevels() &&
-		index <= highestUnlocked;
+	return index >= 0 && index < CampaignLevels::totalLevels() && index <= highestUnlocked;
 }
 
+// Return the best star rating of a level
 int CampaignSave::getStars(int index) const
 {
+	// Reject invalid level indices
 	if (index < 0 || index >= CampaignLevels::totalLevels())
 	{
 		return 0;
@@ -235,13 +110,14 @@ int CampaignSave::getStars(int index) const
 	return stars[index];
 }
 
-// Counts the number of completed levels
+// Count successfully completed levels
 int CampaignSave::getClearedCount() const
 {
 	int count = 0;
 
 	for (int i = 0; i < CampaignLevels::totalLevels(); i++)
 	{
+		// At least one star indicates completion
 		if (stars[i] > 0)
 		{
 			count++;
@@ -251,6 +127,7 @@ int CampaignSave::getClearedCount() const
 	return count;
 }
 
+// Calculate total stars earned
 int CampaignSave::getTotalStars() const
 {
 	int count = 0;
@@ -263,55 +140,33 @@ int CampaignSave::getTotalStars() const
 	return count;
 }
 
-void CampaignSave::setActiveSeed(int index, int seed)
-{
-	if (index < 0 || index >= CampaignLevels::totalLevels())
-	{
-		return;
-	}
-
-	activeLevel = index;
-	activeSeed = seed;
-
-	save();
-}
-
-int CampaignSave::getActiveSeed() const
-{
-	return activeSeed;
-}
-
-int CampaignSave::getActiveLevel() const
-{
-	return activeLevel;
-}
-
+// Update progress after successful level completion
 void CampaignSave::completeLevel(int index, int earnedStars)
 {
+	// Prevent completion of locked or invalid levels
 	if (!isUnlocked(index))
 	{
 		return;
 	}
 
-	if (earnedStars < 1)
+	// Validate the earned star rating
+	if (earnedStars < 1 || earnedStars > 3)
 	{
-		earnedStars = 1;
+		return;
 	}
 
-	if (earnedStars > 3)
-	{
-		earnedStars = 3;
-	}
-
-	if (earnedStars > stars[index])  // Keep the best star rating
+	// Keep the best star rating
+	if (earnedStars > stars[index])
 	{
 		stars[index] = earnedStars;
 	}
 
+	// Unlock the next level without exceeding the campaign
 	if (index < CampaignLevels::totalLevels() - 1 && highestUnlocked < index + 1)
 	{
 		highestUnlocked = index + 1;
 	}
 
+	// Store the updated progress
 	save();
 }

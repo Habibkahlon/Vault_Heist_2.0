@@ -117,12 +117,16 @@ xcopy /y /d "$(SfmlDir)\bin\sfml-audio-3.dll" "$(OutDir)" &gt;nul</Command>
     <ClCompile Include="GameplayScreen.cpp" />
     <ClCompile Include="GraphRenderer.cpp" />
     <ClCompile Include="LevelManager.cpp" />
-    <ClCompile Include="MapChallenge.cpp" />
-    <ClCompile Include="ScoutChallenge.cpp" />
-    <ClCompile Include="ScheduleChallenge.cpp" />
-    <ClCompile Include="CrewChallenge.cpp" />
-    <ClCompile Include="WeakPointChallenge.cpp" />
-    <ClCompile Include="FlowChallenge.cpp" />
+    <ClCompile Include="1.1-MapChallenge.cpp" />
+    <ClCompile Include="1.2-ScoutChallenge.cpp" />
+    <ClCompile Include="4.1-ScheduleChallenge.cpp" />
+    <ClCompile Include="4.2-CrewChallenge.cpp" />
+    <ClCompile Include="5.1-WeakPointChallenge.cpp" />
+    <ClCompile Include="5.2-FlowChallenge.cpp" />
+    <ClCompile Include="2.1-DijkstraChallenge.cpp" />
+    <ClCompile Include="2.2-BellmanFordChallenge.cpp" />
+    <ClCompile Include="3.1-KruskalChallenge.cpp" />
+    <ClCompile Include="3.2-PrimChallenge.cpp" />
     <ClCompile Include="UIButton.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -155,12 +159,16 @@ xcopy /y /d "$(SfmlDir)\bin\sfml-audio-3.dll" "$(OutDir)" &gt;nul</Command>
     <ClInclude Include="GraphRenderer.h" />
     <ClInclude Include="LevelData.h" />
     <ClInclude Include="LevelManager.h" />
-    <ClInclude Include="MapChallenge.h" />
-    <ClInclude Include="ScoutChallenge.h" />
-    <ClInclude Include="ScheduleChallenge.h" />
-    <ClInclude Include="CrewChallenge.h" />
-    <ClInclude Include="WeakPointChallenge.h" />
-    <ClInclude Include="FlowChallenge.h" />
+    <ClInclude Include="1.1-MapChallenge.h" />
+    <ClInclude Include="1.2-ScoutChallenge.h" />
+    <ClInclude Include="4.1-ScheduleChallenge.h" />
+    <ClInclude Include="4.2-CrewChallenge.h" />
+    <ClInclude Include="5.1-WeakPointChallenge.h" />
+    <ClInclude Include="5.2-FlowChallenge.h" />
+    <ClInclude Include="2.1-DijkstraChallenge.h" />
+    <ClInclude Include="2.2-BellmanFordChallenge.h" />
+    <ClInclude Include="3.1-KruskalChallenge.h" />
+    <ClInclude Include="3.2-PrimChallenge.h" />
     <ClInclude Include="UIButton.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

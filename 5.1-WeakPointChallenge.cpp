@@ -1,4 +1,4 @@
-#include "WeakPointChallenge.h"
+#include "5.1-WeakPointChallenge.h"
 #include "NumberToString.h"
 
 void WeakPointChallenge::reset(const Graph& graph)

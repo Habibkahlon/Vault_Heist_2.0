@@ -1,11 +1,15 @@
 #pragma once
 #include "LevelManager.h"
-#include "MapChallenge.h"
-#include "ScoutChallenge.h"
-#include "ScheduleChallenge.h"
-#include "CrewChallenge.h"
-#include "WeakPointChallenge.h"
-#include "FlowChallenge.h"
+#include "1.1-MapChallenge.h"
+#include "1.2-ScoutChallenge.h"
+#include "2.1-DijkstraChallenge.h"
+#include "2.2-BellmanFordChallenge.h"
+#include "3.1-KruskalChallenge.h"
+#include "3.2-PrimChallenge.h"
+#include "4.1-ScheduleChallenge.h"
+#include "4.2-CrewChallenge.h"
+#include "5.1-WeakPointChallenge.h"
+#include "5.2-FlowChallenge.h"
 #include "GraphRenderer.h"
 #include "UIButton.h"
 #include "AudioManager.h"
@@ -18,6 +22,19 @@ private:
 	LevelManager manager;
 	MapChallenge challenge;
 	ScoutChallenge scout;
+	DijkstraChallenge dijkstraChallenge;
+	BellmanFordChallenge bellmanChallenge;
+	KruskalChallenge kruskalChallenge;
+	PrimChallenge primChallenge;
+	UIButton acceptEdge, rejectEdge;
+	bool spanning() const;
+	void mstClick(Vector2f mouse);
+	void mstFeedback(bool correct);
+	void drawMST(RenderWindow& window, Vector2f mouse);
+	bool routing() const;
+	void routeClick(Vector2f mouse);
+	void routeStep(int id);
+	void drawRoute(RenderWindow& window, Vector2f mouse);
 	UIButton stepButton, runButton;
 	void scoutClick(Vector2f mouse);
 	void scoutVisit(int vertex);
@@ -44,6 +61,9 @@ private:
 	void crewClick(Vector2f mouse);
 	void weakClick(Vector2f mouse);
 	void flowClick(Vector2f mouse);
+	void guidedStep();
+	bool guidedClick(Vector2f mouse);
+	void drawGuided(RenderWindow& window, Vector2f mouse);
 	void endCheck(bool levelSolved);   // shared by the Act 4 and Act 5 levels: heat check, then victory check
 	void drawSchedule(RenderWindow& window, Vector2f mouse);
 	void drawCrew(RenderWindow& window, Vector2f mouse);
@@ -53,6 +73,7 @@ private:
 	int progress() const;
 	int total() const;
 	GraphRenderer renderer;
+	int hoveredEdge(RenderWindow& window, Vector2f mouse, bool enabled, bool vertexPriority = false) const;
 	Font font;
 	Texture background, missionTexture, logTexture, alarmTexture;
 	int backgroundAct;
@@ -72,6 +93,7 @@ private:
 	void panel(RenderWindow& window, const Texture& texture, bool loaded, float x, float y, float w, float h);
 	void plaque(RenderWindow& window, float x, float y, float w, float h);
 	void centered(RenderWindow& window, const string& value, float x, float y, unsigned int size);
+	void inkCentered(RenderWindow& window, const string& value, float x, float y, unsigned int size);
 	void ink(RenderWindow& window, const string& value, float x, float y, unsigned int size);
 	void text(RenderWindow& window, const string& value, float x, float y, unsigned int size);
 public:

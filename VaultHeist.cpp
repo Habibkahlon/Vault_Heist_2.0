@@ -204,7 +204,7 @@ void VaultHeist::update()
 			controlsFromMenu = option == 2;
 			if (controlsFromMenu)
 			{
-				settingsScreen->openControls();
+				settingsScreen->openGuide();
 				window.setTitle("Vault Heist - How to Play");
 			}
 			else

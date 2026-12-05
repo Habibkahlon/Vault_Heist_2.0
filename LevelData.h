@@ -4,7 +4,7 @@ using namespace std;
 
 struct LevelData
 {
-	string id, title, description;
+	string id, title;
 	int act, level, source, destination;
-	int maxHeat, mistakePenalty, referenceCost;
+	int maxHeat, mistakePenalty;
 };

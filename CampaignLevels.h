@@ -1,9 +1,6 @@
 #pragma once
-#include "NumberToString.h"
-#include <string>
-using namespace std;
 
-// Edit only these counts when adding levels of an existing challenge type.
+// only these counts are edited when adding levels of an existing challenge type
 class CampaignLevels
 {
 public:
@@ -25,6 +22,7 @@ public:
 		}
 		return total;
 	}
+	// Converts an act and level number into a single array index
 	static int toIndex(int act, int level)
 	{
 		if (act < 1 || act > actCount() || level < 1 || level > levelsInAct(act))
@@ -38,6 +36,7 @@ public:
 		}
 		return index;
 	}
+	// Converts a single array index back into an act and level number
 	static bool fromIndex(int index, int& act, int& level)
 	{
 		if (index < 0 || index >= totalLevels())
@@ -54,14 +53,5 @@ public:
 			index -= levelsInAct(act);
 		}
 		return false;
-	}
-	static string path(int index)
-	{
-		int act = 0, level = 0;
-		if (!fromIndex(index, act, level))
-		{
-			return "";
-		}
-		return "levels/act" + intToString(act) + "/level_" + intToString(act) + "_" + intToString(level) + ".json";
 	}
 };

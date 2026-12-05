@@ -35,6 +35,7 @@ void TopologicalSort::run(const Graph& graph, AlgorithmState& state)
 	}
 
 	// Initialize the queue
+	// Insert all vertices having indegree 0 into a queue
 	for (int i = 0; i < graph.getVertexCount(); i++)
 	{
 		if (inDegree[i] == 0)

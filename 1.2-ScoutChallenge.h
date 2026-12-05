@@ -4,6 +4,14 @@
 #include "ConnectedComponents.h"
 #include "CycleDetection.h"
 
+
+/*  stage	Task
+	0		BFS traversal
+	1		DFS traversal
+	2		Connected components
+	3		Cycle detection
+	4		Level completed */
+
 class ScoutChallenge
 {
 private:

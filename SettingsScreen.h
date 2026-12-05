@@ -21,6 +21,8 @@ private:
 	bool fullscreen;
 	bool backRequested;
 	bool showingControls;
+	bool showingGuide = false;
+	int guidePage = 0;
 	bool displayChangeRequested;
 	int dragging; // 0 none, 1 music, 2 effects
 	int selected; // 0 music, 1 effects, 2 mute, 3 fullscreen, 4 reset, 5 back, 6 show controls
@@ -229,6 +231,8 @@ public:
 		backRequested = false;
 		dragging = 0;
 		showingControls = false;
+		showingGuide = false;
+		guidePage = 0;
 	}
 
 	void openControls()
@@ -237,25 +241,83 @@ public:
 		showingControls = true;
 	}
 
-	// Draws the full-screen list of game controls
+	// The main-menu guide uses the same background, but has its own content.
+	void openGuide()
+	{
+		openControls();
+		showingGuide = true;
+	}
+
+	void helpButton(sf::RenderWindow& window, const std::string& text, float x, float width)
+	{
+		sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
+		bool hover = inside(mouse.x, mouse.y, x, 745, width, 57);
+		rectangle(window, x, 745, width, 57, hover ? sf::Color(91, 62, 39) : sf::Color(45, 25, 62), sf::Color(195, 151, 71));
+		label(window, text, 23, x + width / 2, 762, sf::Color(248, 222, 161), true);
+	}
+
+	void helpSection(sf::RenderWindow& window, float x, float y, const std::string& heading,
+		const std::string& first, const std::string& second, const std::string& third, const std::string& fourth)
+	{
+		rectangle(window, x, y, 550, 220, sf::Color(38, 24, 53, 240), sf::Color(139, 101, 56));
+		label(window, heading, 25, x + 20, y + 17, sf::Color(246, 210, 130));
+		label(window, first, 19, x + 20, y + 66, sf::Color(233, 218, 183));
+		label(window, second, 19, x + 20, y + 99, sf::Color(233, 218, 183));
+		label(window, third, 19, x + 20, y + 132, sf::Color(233, 218, 183));
+		label(window, fourth, 19, x + 20, y + 165, sf::Color(233, 218, 183));
+	}
+
 	void drawControls(sf::RenderWindow& window)
 	{
-		rectangle(window, 185, 70, 1230, 760, sf::Color(5, 22, 32, 246), sf::Color(195, 151, 71));
-		label(window, "GAME CONTROLS", 43, 800, 95, sf::Color(246, 210, 130), true);
-		label(window, "CAMPAIGN", 25, 260, 170, sf::Color(233, 218, 183));
-		label(window, "Click a district or street to make a decision.", 20, 260, 215, sf::Color(233, 218, 183));
-		label(window, "Run: execute the algorithm automatically.", 20, 260, 255, sf::Color(233, 218, 183));
-		label(window, "Step: advance one algorithm operation.", 20, 260, 295, sf::Color(233, 218, 183));
-		label(window, "Restart: reset the current mission.", 20, 260, 335, sf::Color(233, 218, 183));
-		label(window, "Watch the state panel and heat meter.", 20, 260, 375, sf::Color(233, 218, 183));
-		label(window, "MENU & SETTINGS", 25, 865, 170, sf::Color(233, 218, 183));
-		label(window, "Up / Down - Select menu option", 20, 865, 215, sf::Color(233, 218, 183));
-		label(window, "Enter - Activate menu option", 20, 865, 255, sf::Color(233, 218, 183));
-		label(window, "Esc - Return to previous screen", 20, 865, 295, sf::Color(233, 218, 183));
-		label(window, "Left / Right - Adjust volume", 20, 865, 335, sf::Color(233, 218, 183));
-		label(window, "Click an unlocked mission to play.", 20, 865, 375, sf::Color(233, 218, 183));
-		rectangle(window, 635, 745, 330, 57, sf::Color(25, 80, 82, 240), sf::Color(195, 151, 71));
-		label(window, "BACK TO SETTINGS", 24, 800, 760, sf::Color(248, 222, 161), true);
+		rectangle(window, 185, 70, 1230, 760, sf::Color(23, 13, 39, 248), sf::Color(195, 151, 71));
+		label(window, showingGuide ? "HOW TO PLAY" : "GAME CONTROLS", 43, 800, 95, sf::Color(246, 210, 130), true);
+		if (!showingGuide)
+		{
+			helpSection(window, 230, 190, "CAMPAIGN", "Left click - Select a chest, edge or answer", "Submit - Confirm an answer when shown", "Restart - Reset the current mission", "Back / Esc - Return to level selection");
+			helpSection(window, 820, 190, "ALGORITHM CONTROLS", "Step - Advance one operation", "Run - Start automatic execution", "Pause - Stop automatic execution", "Click a chest or edge for manual play");
+			helpSection(window, 230, 440, "MAIN MENU", "Up / Down - Select an option", "Enter - Activate the selected option", "Left click - Activate a menu option", "Click an unlocked mission to enter");
+			helpSection(window, 820, 440, "SETTINGS", "Up / Down - Select a setting", "Left / Right - Adjust selected volume", "Enter / Space - Activate selected setting", "Drag sliders to adjust audio volume");
+			helpButton(window, "BACK TO SETTINGS", 635, 330);
+			return;
+		}
+		if (guidePage == 0)
+		{
+			helpSection(window, 230, 190, "01  YOUR OBJECTIVE", "Escape through the city network.", "Chests represent districts (vertices).", "Streets represent connections (edges).", "Arrows show one-way travel directions.");
+			helpSection(window, 820, 190, "02  PLAY A MISSION", "Choose an unlocked mission in the campaign.", "Read the objective in the mission panel.", "Select chests, streets or answers as requested.", "Inspect the records panel after each choice.");
+			helpSection(window, 230, 440, "03  HEAT AND PROGRESS", "Wrong choices increase heat.", "In route travel, edge costs also add heat.", "Reaching the heat limit ends the attempt.", "Clear missions to unlock the next mission.");
+			helpSection(window, 820, 440, "04  STARS AND ASSISTANCE", "No mistakes: 3 stars; one mistake: 2.", "More mistakes: 1 star if you still succeed.", "Step caps stars at 2; Run caps stars at 1.", "Restart resets heat, progress and assistance.");
+		}
+		else if (guidePage == 1)
+		{
+			helpSection(window, 230, 190, "1.1  MAP THE CITY", "Inspect vertices, edges and neighbours.", "Use the list, matrix and edge-list tabs.", "Select the requested chests or answer.", "Press Submit to check your selection.");
+			helpSection(window, 820, 190, "1.2  SCOUT THE DISTRICTS", "BFS: visit neighbours using a FIFO queue.", "DFS: explore deeply before backtracking.", "Count connected groups of vertices.", "Identify whether an undirected cycle exists.");
+			helpSection(window, 230, 440, "2.1  FASTEST ESCAPE", "Pick the closest unsettled vertex.", "Inspect updated tentative distances.", "Then follow the shortest route to the exit.", "Travel costs add heat only during travel.");
+			helpSection(window, 820, 440, "2.2  TOLL TRAP", "Select edges in numbered order each pass.", "Relax: update a distance if a route is shorter.", "After V-1 passes, check for a negative cycle.", "Negative weights never reduce your heat.");
+		}
+		else if (guidePage == 2)
+		{
+			helpSection(window, 230, 190, "3.1  BUILD THE TUNNEL", "Consider edges from lowest weight upward.", "Accept edges joining different components.", "Reject edges that would create a cycle.", "Build a minimum spanning tree (Kruskal).");
+			helpSection(window, 820, 190, "3.2  POWER THE DISTRICT", "Start from the specified vertex (Prim).", "Choose the cheapest edge leaving the tree.", "Add its new vertex and repeat.", "Connect all vertices at minimum total cost.");
+			helpSection(window, 230, 440, "4.1  SCHEDULE THE HEIST", "Choose vertices with zero remaining indegree.", "Remove their outgoing dependencies.", "Repeat to obtain a valid topological order.", "Report a cycle if no valid order exists.");
+			helpSection(window, 820, 440, "4.2  CREW ASSIGNMENT", "Assign each vertex to one of two groups.", "Neighbours must belong to different groups.", "Click chests to cycle between teams.", "In round 2, select an odd cycle as proof.");
+		}
+		else
+		{
+			helpSection(window, 230, 190, "5.1  FIND THE WEAK POINT", "Find vertices whose removal splits a group.", "These are called articulation points.", "Find edges whose removal splits a group.", "These are called bridges.");
+			helpSection(window, 820, 190, "5.2  ESCAPE CAPACITY", "Find a shortest residual path from S to T.", "Send flow up to its smallest residual capacity.", "Update forward and reverse residual edges.", "Verify maximum flow equals minimum cut.");
+			helpSection(window, 230, 440, "GUIDED EXECUTION", "Step performs one algorithm operation.", "Run animates successive operations.", "Pause lets you inspect the current state.", "Use manual play to aim for three stars.");
+			helpSection(window, 820, 440, "CAMPAIGN STATUS", "All five acts are playable.", "Complete missions to unlock the next.", "Use the result panel to review your outcome.", "Retry or choose the next unlocked mission.");
+		}
+		label(window, "PAGE " + intToString(guidePage + 1) + " / 4", 20, 800, 695, sf::Color(246, 210, 130), true);
+		if (guidePage > 0)
+		{
+			helpButton(window, "PREVIOUS", 270, 250);
+		}
+		helpButton(window, "BACK TO MENU", 635, 330);
+		if (guidePage < 3)
+		{
+			helpButton(window, "NEXT", 1080, 250);
+		}
 	}
 
 	// Mouse and keyboard input for the settings page and the controls page
@@ -269,13 +331,32 @@ public:
 				{
 					showingControls = false;
 				}
+				else if (showingGuide && key->code == sf::Keyboard::Key::Left && guidePage > 0)
+				{
+					guidePage--;
+				}
+				else if (showingGuide && key->code == sf::Keyboard::Key::Right && guidePage < 3)
+				{
+					guidePage++;
+				}
 			}
 			if (const sf::Event::MouseButtonPressed* mouse = event.getIf<sf::Event::MouseButtonPressed>())
 			{
 				sf::Vector2f point = window.mapPixelToCoords(mouse->position);
-				if (mouse->button == sf::Mouse::Button::Left && inside(point.x, point.y, 635, 745, 330, 57))
+				if (mouse->button == sf::Mouse::Button::Left)
 				{
-					showingControls = false;
+					if (inside(point.x, point.y, 635, 745, 330, 57))
+					{
+						showingControls = false;
+					}
+					else if (showingGuide && guidePage > 0 && inside(point.x, point.y, 270, 745, 250, 57))
+					{
+						guidePage--;
+					}
+					else if (showingGuide && guidePage < 3 && inside(point.x, point.y, 1080, 745, 250, 57))
+					{
+						guidePage++;
+					}
 				}
 			}
 			return;

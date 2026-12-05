@@ -1,5 +1,3 @@
-
-
 #include "ChestRenderer.h"
 #include <string>
 

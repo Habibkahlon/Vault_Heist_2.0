@@ -11,7 +11,38 @@ ConnectedComponents::ConnectedComponents()
 	}
 }
 
+// Depth-first search from vertex: gives vertex and everything reachable from it
+// the current component number. A vertex counts as visited once component[v] != -1.
+// The edge we walk along to discover a new vertex is marked accepted.
+void ConnectedComponents::componentVisit(const Graph& graph, int vertex, AlgorithmState& state)
+{
+	component[vertex] = componentCount;
+
+	state.currentVertex = vertex;
+	state.vertexStates[vertex] = AlgorithmState::VERTEX_CURRENT;
+
+	const AdjNode* node = graph.getNeighbours(vertex);
+
+	while (node != NULL)
+	{
+		if (component[node->vertexId] == -1)
+		{
+			state.edgeStates[node->edgeId] = AlgorithmState::EDGE_ACCEPTED;
+
+			componentVisit(graph, node->vertexId, state);
+
+			state.currentVertex = vertex;
+		}
+
+		node = node->next;
+	}
+
+	state.vertexStates[vertex] = AlgorithmState::VERTEX_VISITED;
+}
+
 // Labels every vertex with a component number (0, 1, 2, ...).
+// The outer loop starts a new DFS from every vertex that has no number yet,
+// so every component is reached, even the ones the first DFS cannot get to.
 // Written for undirected graphs: a directed edge is followed only in its own direction.
 void ConnectedComponents::run(const Graph& graph, AlgorithmState& state)
 {
@@ -24,50 +55,15 @@ void ConnectedComponents::run(const Graph& graph, AlgorithmState& state)
 		component[i] = -1;
 	}
 
-	int stack[MAX_VERTICES];
-	int top = 0;
 	int vertexCount = graph.getVertexCount();
 
 	for (int start = 0; start < vertexCount; start++)
 	{
-		if (component[start] != -1)
+		if (component[start] == -1)
 		{
-			continue;
+			componentVisit(graph, start, state);
+			componentCount++;
 		}
-
-		// New component: everything reachable from start gets the same number
-		component[start] = componentCount;
-		state.vertexStates[start] = AlgorithmState::VERTEX_FRONTIER;
-		stack[top] = start;
-		top++;
-
-		while (top > 0)
-		{
-			top--;
-			int vertex = stack[top];
-
-			state.currentVertex = vertex;
-			state.vertexStates[vertex] = AlgorithmState::VERTEX_VISITED;
-
-			const AdjNode* node = graph.getNeighbours(vertex);
-
-			while (node != NULL)
-			{
-				if (component[node->vertexId] == -1)
-				{
-					component[node->vertexId] = componentCount;
-					state.vertexStates[node->vertexId] = AlgorithmState::VERTEX_FRONTIER;
-					state.edgeStates[node->edgeId] = AlgorithmState::EDGE_ACCEPTED;
-
-					stack[top] = node->vertexId;
-					top++;
-				}
-
-				node = node->next;
-			}
-		}
-
-		componentCount++;
 	}
 
 	state.currentVertex = -1;

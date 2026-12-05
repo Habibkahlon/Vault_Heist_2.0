@@ -9,6 +9,8 @@ private:
 	int component[MAX_VERTICES];
 	int componentCount;
 
+	void componentVisit(const Graph& graph, int vertex, AlgorithmState& state);
+
 public:
 	ConnectedComponents();
 	void run(const Graph& graph, AlgorithmState& state);

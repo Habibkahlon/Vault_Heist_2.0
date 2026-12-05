@@ -5,7 +5,6 @@
 #include <iostream>
 
 // Owns the music streams and short sound buffers for the lifetime of the game.
-// No global audio objects, and no new .cpp file needs to be added to the project.
 class AudioManager
 {
 public:

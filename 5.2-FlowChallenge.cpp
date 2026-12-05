@@ -1,4 +1,4 @@
-#include "FlowChallenge.h"
+#include "5.2-FlowChallenge.h"
 #include "NumberToString.h"
 
 void FlowChallenge::reset(const Graph& graph, int sourceVertex, int sinkVertex)

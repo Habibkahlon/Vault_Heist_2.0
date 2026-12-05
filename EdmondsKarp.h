@@ -4,10 +4,10 @@
 
 struct ResidualEdge
 {
-	int to;
-	int capacity;
-	int reverse;
-	int next;
+	int to;        // Destination vertex
+	int capacity;  // Remaining capacity
+	int reverse;   // ID of its opposite residual edge
+	int next;	   // ID of the next edge in the adjacency list
 };
 
 class EdmondsKarp
@@ -17,17 +17,17 @@ private:
 	static const int MAX_EDGES = 250;
 	static const int MAX_RESIDUAL_EDGES = 500;
 
-	ResidualEdge residualEdges[MAX_RESIDUAL_EDGES];
+	ResidualEdge residualEdges[MAX_RESIDUAL_EDGES];  // Stores forward and reverse residual edges
 
-	int head[MAX_VERTICES];
-	int parentEdge[MAX_VERTICES];
-	int queue[MAX_VERTICES];
+	int head[MAX_VERTICES];			// First residual edge leaving each vertex
+	int parentEdge[MAX_VERTICES];   // Edge used to reach each vertex during BFS
+	int queue[MAX_VERTICES];        // Queue used for BFS
 
-	bool reachable[MAX_VERTICES];
+	bool reachable[MAX_VERTICES];   // Whether a vertex was reached during BFS
 
-	int residualEdgeCount;
-	int maxFlow;
-	int minCutCapacity;
+	int residualEdgeCount;  // Number of residual edges created
+	int maxFlow;			// Total flow transferred from source to sink
+	int minCutCapacity;		// Total capacity of minimum-cut edges
 
 	void addResidualEdge(int from, int to, int capacity);
 	bool bfs(int source, int sink);

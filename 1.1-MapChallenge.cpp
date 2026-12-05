@@ -1,4 +1,4 @@
-#include "MapChallenge.h"
+#include "1.1-MapChallenge.h"
 
 void MapChallenge::reset()
 {
@@ -47,10 +47,10 @@ bool MapChallenge::submit(const Graph& graph, int answer, const bool* vertices, 
 	}
 	else if (question == 3 || question == 4)
 	{
-		int vertex = question == 3 ? 4 : 2;
+		int vertex = question == 3 ? 4 : 2;  // Selecting the required vertex (C or E)
 		for (int i = 0; i < graph.getVertexCount(); i++)
 		{
-			if (vertices[i] != graph.hasEdge(vertex, i))
+			if (vertices[i] != graph.hasEdge(vertex, i))  // Checking the player's selection
 			{
 				correct = false;
 			}
@@ -65,7 +65,7 @@ bool MapChallenge::submit(const Graph& graph, int answer, const bool* vertices, 
 		for (int i = 0; i < graph.getEdgeCount(); i++)
 		{
 			const Edge* edge = graph.getEdge(i);
-			if (edges[i] != (edge->from == 3 || edge->to == 3))
+			if (edges[i] != (edge->from == 3 || edge->to == 3))  // Checks whether D is either endpoint of the edge
 			{
 				correct = false;
 			}
