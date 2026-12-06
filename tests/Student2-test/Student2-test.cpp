@@ -15,11 +15,10 @@
 #include "../../LowLink.h"
 using namespace std;
 
-static const int INF = 1000000000;
-
 class TestResults
 {
 public:
+	static const int INF = 1000000000;
 	int passed;
 	int failed;
 
@@ -272,6 +271,7 @@ bool bruteForceBipartite(const Graph& g)
 // Floyd-Warshall distances, used as an independent checker for Bellman-Ford (directed graphs)
 void floydWarshall(const Graph& g, int dist[][50])
 {
+	static const int INF = 1000000000;
 	int n = g.getVertexCount();
 
 	for (int i = 0; i < n; i++)
@@ -854,7 +854,7 @@ void testBellmanFord(TestResults& t)
 	bf.run(un, 0, state);
 	t.check(!bf.hasNegativeCycle(), "unreachable negative cycle: not reported");
 	t.check(bf.getDistance(1) == 1, "unreachable negative cycle: reachable part is correct");
-	t.check(bf.getDistance(2) == INF, "unreachable negative cycle: unreachable vertex stays INF");
+	t.check(bf.getDistance(2) == t.INF, "unreachable negative cycle: unreachable vertex stays INF");
 
 	// Same cycle, but now reachable from the other side
 	bf.run(un, 2, state);
@@ -887,7 +887,7 @@ void testBellmanFord(TestResults& t)
 
 	// Invalid source
 	bf.run(g, 7, state);
-	t.check(!state.success && bf.getDistance(0) == INF, "invalid source: reports failure");
+	t.check(!state.success && bf.getDistance(0) == t.INF, "invalid source: reports failure");
 
 	// Random directed graphs against Floyd-Warshall
 	unsigned int seed = 4242;
@@ -926,7 +926,7 @@ void testBellmanFord(TestResults& t)
 
 		for (int v = 0; v < n; v++)
 		{
-			if (dist[source][v] != INF && dist[v][v] < 0)
+			if (dist[source][v] != t.INF && dist[v][v] < 0)
 			{
 				reachableNegative = true;
 			}
@@ -950,7 +950,7 @@ void testBellmanFord(TestResults& t)
 				distancesMatch = false;
 			}
 
-			if (dist[source][v] != INF && v != source && !pathMatchesDistance(r, bf, source, v))
+			if (dist[source][v] != t.INF && v != source && !pathMatchesDistance(r, bf, source, v))
 			{
 				pathsMatch = false;
 			}
@@ -1037,7 +1037,7 @@ void testPrim(TestResults& t)
 	dis.addEdge(2, 3, 1);
 	prim.run(dis, 0, state);
 	t.check(prim.getSelectedEdgeCount() == 1, "disconnected: only start's component is spanned");
-	t.check(prim.getKey(2) == INF, "disconnected: unreachable vertex key stays INF");
+	t.check(prim.getKey(2) == t.INF, "disconnected: unreachable vertex key stays INF");
 	t.check(state.message.find("not connected") != string::npos, "disconnected: message says the graph is not connected");
 
 	// Single vertex

@@ -3,7 +3,7 @@
 #include <string>
 using namespace std;
 
-// Level 4.2 "Crew Assignment": the rules of the level, with no drawing and no mouse code.
+// Level 4.2 "Crew Assignment": the rules of the level, .
 // An edge joins two crew members who cannot be on the same team.
 //
 // Round 1: the crew CAN be split. The player assigns every member to Team 1 or Team 2.
