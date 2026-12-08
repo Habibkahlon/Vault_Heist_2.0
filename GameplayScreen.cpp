@@ -1,6 +1,7 @@
 #include "GameplayScreen.h"
 #include "NumberToString.h"
 
+// Shared: load UI assets and initialize gameplay controls.
 GameplayScreen::GameplayScreen()
 {
 	audioManager = NULL;
@@ -10,6 +11,7 @@ GameplayScreen::GameplayScreen()
 	autoRunning = false;
 	assistance = 0;
 	runButton.setLabel("Run");
+	// Load fonts and decorative textures.
 	fontLoaded = font.openFromFile("assets/fonts/corbel.ttf");
 	if (!fontLoaded)
 	{
@@ -20,23 +22,29 @@ GameplayScreen::GameplayScreen()
 	missionLoaded = missionTexture.loadFromFile("assets/images/ui/mission_panel.png");
 	logLoaded = logTexture.loadFromFile("assets/images/ui/action_log_panel.png");
 	alarmLoaded = alarmTexture.loadFromFile("assets/images/ui/alarm_panel.png");
+	// Arrange numerical answers in two rows.
 	for (int i = 0; i < 8; i++)
 	{
 		answers[i].setup(intToString(i), 65 + (i % 4) * 70, 430 + (i / 4) * 55, 58, 42);
 	}
+	// Act 3: Kruskal decision buttons.
 	acceptEdge.setup("Accept", 58, 510, 140, 42);
 	rejectEdge.setup("Reject", 210, 510, 140, 42);
+	// Shared guided execution and navigation controls.
 	stepButton.setup("Step", 1190, 305, 170, 38);
 	runButton.setup("Run", 1375, 305, 165, 38);
 	submit.setup("Submit", 85, 548, 240, 48);
 	restart.setup("Restart", 1190, 818, 175, 50);
 	back.setup("Back", 1390, 818, 175, 50);
+	// Level 1.1: graph representation tabs.
 	tabs[0].setup("Adjacency list", 1190, 305, 170, 38);
 	tabs[1].setup("Matrix", 1375, 305, 165, 38);
 	tabs[2].setup("Edge list", 1190, 350, 350, 38);
+	// Shared result popup controls.
 	popupRetry.setup("Retry", 450, 650, 200, 60);
 	popupSelect.setup("Level Select", 690, 650, 220, 60);
 	popupNext.setup("Next Level", 950, 650, 200, 60);
+	// Acts 4-5: reusable mission action buttons.
 	actionButton.setup("Impossible", 85, 548, 240, 48);
 	altButton.setup("Submit teams", 85, 490, 240, 48);
 	starLoaded = starTexture.loadFromFile("assets/images/level_selection/star.png");
@@ -47,11 +55,13 @@ GameplayScreen::GameplayScreen()
 	tab = 0;
 	clearSelection();
 }
+// Shared: connect the existing audio manager.
 void GameplayScreen::setAudioManager(AudioManager* manager)
 {
 	audioManager = manager;
 }
 
+// Shared: play an effect if audio is available.
 void GameplayScreen::playSound(int effect)
 {
 	if (audioManager != NULL)
@@ -60,6 +70,7 @@ void GameplayScreen::playSound(int effect)
 	}
 }
 
+// Shared: reset answer and graph highlights.
 void GameplayScreen::clearSelection()
 {
 	answer = -1;
@@ -72,7 +83,8 @@ void GameplayScreen::clearSelection()
 		edges[i] = false;
 	}
 }
-bool GameplayScreen::open(int act, int level)
+// Shared: load the mission and reset its challenge.
+bool GameplayScreen::open(int act, int level)  // Loading a mission
 {
 	if (!manager.loadLevel(act, level))
 	{
@@ -92,8 +104,15 @@ bool GameplayScreen::open(int act, int level)
 	assistance = 0;
 	runButton.setLabel("Run");
 	lastAudioHoveredChest = -1;
-	challenge.reset();
-	if (routing())
+
+	challenge.reset();  // For Act 1
+	// Level 1.2: reset traversal state.
+	if (scouting())
+	{
+		scout.reset(manager.getGraph());
+	}
+
+	if (routing())      // For Act 2
 	{
 		if (level == 2)
 		{
@@ -104,34 +123,8 @@ bool GameplayScreen::open(int act, int level)
 			dijkstraChallenge.reset(manager.getGraph());
 		}
 	}
-	if (scouting())
-	{
-		scout.reset(manager.getGraph());
-	}
-	if (scheduling())
-	{
-		schedule.reset(manager.getGraph());
-		actionButton.setLabel("Impossible");
-	}
-	if (crewing())
-	{
-		crew.reset(manager.getGraph());
-		altButton.setLabel("Submit teams");
-		actionButton.setLabel("Not bipartite");
-	}
-	if (weakPointing())
-	{
-		weak.reset(manager.getGraph());
-		actionButton.setLabel("Submit");
-	}
-	if (flowing())
-	{
-		flow.reset(manager.getGraph(), manager.getLevel().source, manager.getLevel().destination);
-		altButton.setLabel("Clear path");
-		actionButton.setLabel("No more paths");
-	}
-	clearSelection();
-	if (spanning())
+
+	if (spanning())     // For Act 3
 	{
 		if (level == 2)
 		{
@@ -143,6 +136,35 @@ bool GameplayScreen::open(int act, int level)
 		}
 		vertices[0] = level == 2;
 	}
+
+	// Level 4.1: initialize scheduling.
+	if (scheduling())
+	{
+		schedule.reset(manager.getGraph());
+		actionButton.setLabel("Impossible");
+	}
+	// Level 4.2: initialize team assignment.
+	if (crewing())
+	{
+		crew.reset(manager.getGraph());
+		altButton.setLabel("Submit teams");
+		actionButton.setLabel("Not bipartite");
+	}
+	// Level 5.1: initialize removal challenge.
+	if (weakPointing())
+	{
+		weak.reset(manager.getGraph());
+		actionButton.setLabel("Submit");
+	}
+	// Level 5.2: initialize source, sink and residual flow.
+	if (flowing())
+	{
+		flow.reset(manager.getGraph(), manager.getLevel().source, manager.getLevel().destination);
+		altButton.setLabel("Clear path");
+		actionButton.setLabel("No more paths");
+	}
+	// Reset common selections and navigation flags.
+	clearSelection();
 	result = -1;
 	tab = 0;
 	leaving = false;
@@ -166,8 +188,10 @@ bool GameplayScreen::open(int act, int level)
 	}
 	return true;
 }
+// Shared input dispatch; Level 1.1 input is handled directly below.
 void GameplayScreen::handleEvent(const Event& event, RenderWindow& window)
 {
+	// Escape requests level selection.
 	if (const Event::KeyPressed* key = event.getIf<Event::KeyPressed>())
 	{
 		if (key->code == Keyboard::Key::Escape)
@@ -213,6 +237,7 @@ void GameplayScreen::handleEvent(const Event& event, RenderWindow& window)
 		open(manager.getLevel().act, manager.getLevel().level);
 		return;
 	}
+	// Dispatch clicks to the active mission.
 	if (spanning())
 	{
 		mstClick(mouse);
@@ -252,6 +277,9 @@ void GameplayScreen::handleEvent(const Event& event, RenderWindow& window)
 		flowClick(mouse);
 		return;
 	}
+
+	// Level 1.1
+	// Switching representation tabs
 	for (int i = 0; i < 3; i++)
 	{
 		if (tabs[i].contains(mouse))
@@ -266,6 +294,7 @@ void GameplayScreen::handleEvent(const Event& event, RenderWindow& window)
 		return;
 	}
 	int q = challenge.getQuestion();
+	// Level 1.1: validate the selected answer and check heat.
 	if (submit.contains(mouse))
 	{
 		playSound(AudioManager::BUTTON_CLICK);
@@ -302,6 +331,7 @@ void GameplayScreen::handleEvent(const Event& event, RenderWindow& window)
 		}
 		return;
 	}
+	// Numerical questions: counts, degree and matrix entry.
 	if (q < 3 || q == 5)
 	{
 		for (int i = 0; i < (q == 5 ? 2 : 8); i++)
@@ -313,6 +343,7 @@ void GameplayScreen::handleEvent(const Event& event, RenderWindow& window)
 			}
 		}
 	}
+	// Neighbour questions: toggle selected chests.
 	else if (q == 3 || q == 4)
 	{
 		int id = renderer.pickVertex(manager.getGraph(), mouse);
@@ -332,6 +363,7 @@ void GameplayScreen::handleEvent(const Event& event, RenderWindow& window)
 	}
 	else
 	{
+		// Incident-edge question: toggle selected streets.
 		int id = renderer.pickEdge(manager.getGraph(), mouse);
 		if (id >= 0)
 		{
@@ -340,6 +372,7 @@ void GameplayScreen::handleEvent(const Event& event, RenderWindow& window)
 		}
 	}
 }
+// Shared: draw normal interface text.
 void GameplayScreen::text(RenderWindow& window, const string& value, float x, float y, unsigned int size)
 {
 	if (!fontLoaded)
@@ -347,7 +380,7 @@ void GameplayScreen::text(RenderWindow& window, const string& value, float x, fl
 		return;
 	}
 	Text label(font, value, size);
-	label.setPosition({x, y});
+	label.setPosition({ x, y });
 	label.setFillColor(Color(255, 231, 180));
 	if (y == 814 && label.getLocalBounds().size.x > 1080.f)
 	{
@@ -356,23 +389,25 @@ void GameplayScreen::text(RenderWindow& window, const string& value, float x, fl
 	window.draw(label);
 }
 // Reuse the original D1 decorative panel textures and title plaques.
+// Shared: draw a bordered fallback panel.
 void GameplayScreen::plaque(RenderWindow& window, float x, float y, float w, float h)
 {
-	RectangleShape box({w, h});
-	box.setPosition({x, y});
+	RectangleShape box({ w, h });
+	box.setPosition({ x, y });
 	box.setFillColor(Color(29, 17, 49, 235));
 	box.setOutlineColor(Color(230, 174, 70));
 	box.setOutlineThickness(3);
 	window.draw(box);
 }
 
+// Shared: draw a textured panel or fallback plaque.
 void GameplayScreen::panel(RenderWindow& window, const Texture& texture, bool loaded, float x, float y, float w, float h)
 {
 	if (loaded)
 	{
 		Sprite sprite(texture);
-		sprite.setPosition({x, y});
-		sprite.setScale({w / texture.getSize().x, h / texture.getSize().y});
+		sprite.setPosition({ x, y });
+		sprite.setScale({ w / texture.getSize().x, h / texture.getSize().y });
 		window.draw(sprite);
 	}
 	else
@@ -381,6 +416,7 @@ void GameplayScreen::panel(RenderWindow& window, const Texture& texture, bool lo
 	}
 }
 
+// Shared: draw centered interface text.
 void GameplayScreen::centered(RenderWindow& window, const string& value, float x, float y, unsigned int size)
 {
 	if (!fontLoaded)
@@ -395,11 +431,12 @@ void GameplayScreen::centered(RenderWindow& window, const string& value, float x
 		label.setCharacterSize(static_cast<unsigned int>(size * 250.f / label.getLocalBounds().size.x));
 	}
 	FloatRect bounds = label.getLocalBounds();
-	label.setOrigin({bounds.position.x + bounds.size.x / 2, bounds.position.y + bounds.size.y / 2});
-	label.setPosition({x, y});
+	label.setOrigin({ bounds.position.x + bounds.size.x / 2, bounds.position.y + bounds.size.y / 2 });
+	label.setPosition({ x, y });
 	window.draw(label);
 }
 
+// Shared: center dark text in records tables.
 void GameplayScreen::inkCentered(RenderWindow& window, const string& value, float x, float y, unsigned int size)
 {
 	if (!fontLoaded)
@@ -408,12 +445,13 @@ void GameplayScreen::inkCentered(RenderWindow& window, const string& value, floa
 	}
 	Text label(font, value, size);
 	FloatRect bounds = label.getLocalBounds();
-	label.setOrigin({bounds.position.x + bounds.size.x / 2, bounds.position.y + bounds.size.y / 2});
-	label.setPosition({x, y});
+	label.setOrigin({ bounds.position.x + bounds.size.x / 2, bounds.position.y + bounds.size.y / 2 });
+	label.setPosition({ x, y });
 	label.setFillColor(logLoaded ? Color(65, 35, 29) : Color(255, 231, 180));
 	window.draw(label);
 }
 
+// Shared: draw dark text on parchment.
 void GameplayScreen::ink(RenderWindow& window, const string& value, float x, float y, unsigned int size)
 {
 	if (!fontLoaded)
@@ -421,20 +459,21 @@ void GameplayScreen::ink(RenderWindow& window, const string& value, float x, flo
 		return;
 	}
 	Text label(font, value, size);
-	label.setPosition({x, y});
+	label.setPosition({ x, y });
 	label.setFillColor(logLoaded ? Color(65, 35, 29) : Color(255, 231, 180));
 	window.draw(label);
 }
 
+// Shared rendering; Level 1.1 is drawn directly after dispatch.
 void GameplayScreen::draw(RenderWindow& window)
 {
 	if (backgroundLoaded)
 	{
 		Sprite sprite(background);
-		sprite.setScale({1600.f / background.getSize().x, 900.f / background.getSize().y});
+		sprite.setScale({ 1600.f / background.getSize().x, 900.f / background.getSize().y });
 		window.draw(sprite);
 	}
-	RectangleShape shade({1600, 900});
+	RectangleShape shade({ 1600, 900 });
 	shade.setFillColor(Color(20, 12, 35, 55));
 	window.draw(shade);
 
@@ -454,6 +493,7 @@ void GameplayScreen::draw(RenderWindow& window)
 		}
 		lastAudioHoveredChest = hoveredChest;
 	}
+	// Dijkstra adds travel cost; other missions use mistake heat.
 	int heat = mistakes() * manager.getLevel().mistakePenalty;
 	if (routing() && manager.getLevel().level == 1)
 	{
@@ -468,15 +508,16 @@ void GameplayScreen::draw(RenderWindow& window)
 	centered(window, "Level " + manager.getLevel().id + " - " + manager.getLevel().title, 1293, 54, 30);
 	panel(window, alarmTexture, alarmLoaded, 505, 92, 590, 120);
 	centered(window, "HEAT: " + intToString(heat) + " / " + intToString(limit), 800, 145, 26);
-	RectangleShape track({280, 7});
-	track.setPosition({660, 163});
+	RectangleShape track({ 280, 7 });
+	track.setPosition({ 660, 163 });
 	track.setFillColor(Color(18, 10, 30));
 	window.draw(track);
-	RectangleShape fill({280.f * (heat < limit ? heat : limit) / limit, 7});
-	fill.setPosition({660, 163});
+	RectangleShape fill({ 280.f * (heat < limit ? heat : limit) / limit, 7 });
+	fill.setPosition({ 660, 163 });
 	fill.setFillColor(Color(230, 75, 48));
 	window.draw(fill);
 
+	// Dispatch mission-specific rendering.
 	if (spanning())
 	{
 		drawMST(window, mouse);
@@ -512,6 +553,7 @@ void GameplayScreen::draw(RenderWindow& window)
 		drawFlow(window, mouse);
 		return;
 	}
+	// Level 1.1: draw the question and answer controls.
 	panel(window, missionTexture, missionLoaded, 18, 210, 380, 520);
 	centered(window, "MISSION", 208, 345, 27);
 	text(window, "Question " + intToString(q < 7 ? q + 1 : 7) + " / 7", 58, 372, 22);
@@ -567,6 +609,7 @@ void GameplayScreen::draw(RenderWindow& window)
 			tabs[i].draw(window, font);
 		}
 	}
+	// Display adjacency list, matrix or edge list.
 	if (tab == 0)
 	{
 		for (int i = 0; i < graph.getVertexCount(); i++)
@@ -625,12 +668,14 @@ void GameplayScreen::draw(RenderWindow& window)
 		drawResultPopup(window);
 	}
 }
+// Shared: consume the return-to-menu request.
 bool GameplayScreen::takeBack()
 {
 	bool value = leaving;
 	leaving = false;
 	return value;
 }
+// Shared: consume the next-level request.
 bool GameplayScreen::takeNext()
 {
 	bool value = nextRequested;
@@ -638,33 +683,35 @@ bool GameplayScreen::takeNext()
 	return value;
 }
 
+// Shared: return the current result and earned stars.
 int GameplayScreen::getStars() const
 {
 	return result;
 }
 
+// Shared: display results and mission-specific reference answers.
 void GameplayScreen::drawResultPopup(RenderWindow& window)
 {
 	// Darken the gameplay screen, as in Deliverable 1.
-	RectangleShape shade({1600.f, 900.f});
+	RectangleShape shade({ 1600.f, 900.f });
 	shade.setFillColor(Color(5, 3, 15, 190));
 	window.draw(shade);
 
 	// Draw the popup manually using the original D1 colours and borders.
-	RectangleShape shadow({800.f, 560.f});
-	shadow.setPosition({404.f, 174.f});
+	RectangleShape shadow({ 800.f, 560.f });
+	shadow.setPosition({ 404.f, 174.f });
 	shadow.setFillColor(Color(0, 0, 0, 170));
 	window.draw(shadow);
 
-	RectangleShape popup({800.f, 560.f});
-	popup.setPosition({400.f, 170.f});
+	RectangleShape popup({ 800.f, 560.f });
+	popup.setPosition({ 400.f, 170.f });
 	popup.setFillColor(Color(34, 23, 54));
 	popup.setOutlineThickness(5.f);
 	popup.setOutlineColor(Color(245, 191, 85));
 	window.draw(popup);
 
-	RectangleShape inner({772.f, 532.f});
-	inner.setPosition({414.f, 184.f});
+	RectangleShape inner({ 772.f, 532.f });
+	inner.setPosition({ 414.f, 184.f });
 	inner.setFillColor(Color::Transparent);
 	inner.setOutlineThickness(2.f);
 	inner.setOutlineColor(Color(160, 110, 65));
@@ -677,8 +724,8 @@ void GameplayScreen::drawResultPopup(RenderWindow& window)
 		heading.setStyle(Text::Bold);
 		heading.setFillColor(won ? Color(255, 219, 110) : Color(255, 110, 100));
 		FloatRect bounds = heading.getLocalBounds();
-		heading.setOrigin({bounds.position.x + bounds.size.x / 2, bounds.position.y + bounds.size.y / 2});
-		heading.setPosition({800.f, 235.f});
+		heading.setOrigin({ bounds.position.x + bounds.size.x / 2, bounds.position.y + bounds.size.y / 2 });
+		heading.setPosition({ 800.f, 235.f });
 		window.draw(heading);
 	}
 	centered(window, won ? (spanning() ? "Minimum spanning tree completed!" : routing() ? "Escape network solved!" : weakPointing() ? "Weak points found successfully!" : (flowing() ? "Escape capacity maximised!" : (scheduling() ? "Heist scheduled successfully!" : (crewing() ? "Crew assigned successfully!" : (scouting() ? "Districts scouted successfully!" : "City mapped successfully!"))))) : "Heat exhausted. Try again!", 800, 290, 25);
@@ -689,8 +736,8 @@ void GameplayScreen::drawResultPopup(RenderWindow& window)
 		for (int i = 0; i < 3; i++)
 		{
 			Sprite star(starTexture);
-			star.setScale({52.f / starTexture.getSize().x, 52.f / starTexture.getSize().y});
-			star.setPosition({710.f + i * 64.f, 320.f});
+			star.setScale({ 52.f / starTexture.getSize().x, 52.f / starTexture.getSize().y });
+			star.setPosition({ 710.f + i * 64.f, 320.f });
 			if (i >= result)
 			{
 				star.setColor(Color(95, 85, 85, 200));
@@ -700,8 +747,8 @@ void GameplayScreen::drawResultPopup(RenderWindow& window)
 	}
 	centered(window, "Progress: " + intToString(progress()) + "/" + intToString(total()) + "    Mistakes: " + intToString(mistakes()) + "    Stars: " + intToString(result) + "/3", 800, 410, 23);
 
-	RectangleShape separator({680.f, 2.f});
-	separator.setPosition({460.f, 449.f});
+	RectangleShape separator({ 680.f, 2.f });
+	separator.setPosition({ 460.f, 449.f });
 	separator.setFillColor(Color(160, 110, 65));
 	window.draw(separator);
 	centered(window, "REFERENCE ANSWERS", 800, 480, 24);
@@ -732,7 +779,7 @@ void GameplayScreen::drawResultPopup(RenderWindow& window)
 	}
 	else if (crewing())
 	{
-		string teams[2] = {"Team 1:", "Team 2:"};
+		string teams[2] = { "Team 1:", "Team 2:" };
 		for (int v = 0; v < manager.getGraph().getVertexCount(); v++)
 		{
 			int t = crew.getReferenceTeam(v);
@@ -827,34 +874,42 @@ void GameplayScreen::drawResultPopup(RenderWindow& window)
 
 // A level is identified by BOTH its act and its number. (Checking only the
 // number would mistake level 2 of every other act for the Act 1 scout level.)
+// Level 1.2: identify the traversal mission.
 bool GameplayScreen::scouting() const
 {
 	return manager.getLevel().act == 1 && manager.getLevel().level == 2;
 }
+// Shared: return the current act.
 int GameplayScreen::getAct() const
 {
 	return manager.getLevel().act;
 }
+// Shared: return the mission title.
 const string& GameplayScreen::getTitle() const
 {
 	return manager.getLevel().title;
 }
+// Level 4.1: identify topological sorting.
 bool GameplayScreen::scheduling() const
 {
 	return manager.getLevel().act == 4 && manager.getLevel().level == 1;
 }
+// Level 4.2: identify bipartite checking.
 bool GameplayScreen::crewing() const
 {
 	return manager.getLevel().act == 4 && manager.getLevel().level == 2;
 }
+// Level 5.1: identify the LowLink mission.
 bool GameplayScreen::weakPointing() const
 {
 	return manager.getLevel().act == 5 && manager.getLevel().level == 1;
 }
+// Level 5.2: identify maximum flow.
 bool GameplayScreen::flowing() const
 {
 	return manager.getLevel().act == 5 && manager.getLevel().level == 2;
 }
+// Shared: retrieve mistakes from the active challenge.
 int GameplayScreen::mistakes() const
 {
 	if (weakPointing())
@@ -875,6 +930,7 @@ int GameplayScreen::mistakes() const
 	}
 	return spanning() ? (manager.getLevel().level == 2 ? primChallenge.getMistakes() : kruskalChallenge.getMistakes()) : routing() ? (manager.getLevel().level == 2 ? bellmanChallenge.getMistakes() : dijkstraChallenge.getMistakes()) : scouting() ? scout.getMistakes() : challenge.getMistakes();
 }
+// Shared: retrieve mission-specific progress.
 int GameplayScreen::progress() const
 {
 	if (weakPointing())
@@ -895,10 +951,12 @@ int GameplayScreen::progress() const
 	}
 	return spanning() ? (manager.getLevel().level == 2 ? primChallenge.getCount() : kruskalChallenge.getCount()) : routing() ? (manager.getLevel().level == 2 ? bellmanChallenge.getStage() : dijkstraChallenge.getStage()) : scouting() ? scout.getStage() : challenge.getQuestion();
 }
+// Shared: return the required mission progress.
 int GameplayScreen::total() const
 {
 	return spanning() ? manager.getGraph().getVertexCount() - 1 : routing() ? 2 : (scheduling() || crewing() || weakPointing() || flowing()) ? 2 : (scouting() ? 4 : 7);
 }
+// Level 1.2: check heat, completion and stars.
 void GameplayScreen::scoutAdvance()
 {
 	if (mistakes() >= manager.getLevel().maxHeat)
@@ -918,6 +976,7 @@ void GameplayScreen::scoutAdvance()
 		playSound(AudioManager::VICTORY);
 	}
 }
+// Level 1.2: handle BFS, DFS and graph property answers.
 void GameplayScreen::scoutClick(Vector2f mouse)
 {
 	if (result != -1)
@@ -925,6 +984,7 @@ void GameplayScreen::scoutClick(Vector2f mouse)
 		return;
 	}
 	int stage = scout.getStage();
+	// Submit the current traversal or graph-property answer.
 	if (submit.contains(mouse))
 	{
 		if (autoRunning)
@@ -953,6 +1013,7 @@ void GameplayScreen::scoutClick(Vector2f mouse)
 		scoutAdvance();
 		return;
 	}
+	// Stages 0 and 1: BFS and DFS controls.
 	if (stage < 2)
 	{
 		if (scout.getPosition() == scout.getCount())
@@ -995,6 +1056,7 @@ void GameplayScreen::scoutClick(Vector2f mouse)
 	}
 	else
 	{
+		// Stages 2 and 3: components and cycle answers.
 		for (int i = 0; i < (stage == 2 ? 7 : 2); i++)
 		{
 			if (answers[i].contains(mouse))
@@ -1006,6 +1068,7 @@ void GameplayScreen::scoutClick(Vector2f mouse)
 	}
 }
 // One visit is shared by manual selection, Step and timed Run.
+// Level 1.2: validate a visit and highlight its discovery edge.
 void GameplayScreen::scoutVisit(int vertex)
 {
 	if (!manager.getGraph().isValidVertex(vertex) || vertices[vertex])
@@ -1015,6 +1078,7 @@ void GameplayScreen::scoutVisit(int vertex)
 	if (scout.choose(vertex))
 	{
 		vertices[vertex] = true;
+		// Highlight the edge used to discover this vertex.
 		int edge = scout.parentEdge(vertex);
 		if (edge >= 0)
 		{
@@ -1041,12 +1105,14 @@ void GameplayScreen::scoutVisit(int vertex)
 }
 
 // Called every frame, even when there are no input events.
+// Shared: execute timed guided steps without blocking rendering.
 void GameplayScreen::update(bool focused)
 {
 	if (!autoRunning || (!scouting() && !routing() && !spanning() && !scheduling() && !crewing() && !weakPointing() && !flowing()) || result != -1 || leaving)
 	{
 		return;
 	}
+	// Pause when the window loses focus.
 	if (!focused)
 	{
 		autoRunning = false;
@@ -1054,6 +1120,7 @@ void GameplayScreen::update(bool focused)
 		feedback = "Guided traversal paused. Press Run to resume.";
 		return;
 	}
+	// Execute one decision every 0.8 seconds.
 	if (traversalClock.getElapsedTime().asSeconds() >= 0.8f)
 	{
 		traversalClock.restart();
@@ -1076,6 +1143,7 @@ void GameplayScreen::update(bool focused)
 	}
 }
 
+// Level 1.2: display traversal state and graph questions.
 void GameplayScreen::drawScout(RenderWindow& window, Vector2f mouse)
 {
 	const Graph& graph = manager.getGraph();
@@ -1085,6 +1153,7 @@ void GameplayScreen::drawScout(RenderWindow& window, Vector2f mouse)
 	text(window, "Stage " + intToString(stage < 4 ? stage + 1 : 4) + " / 4", 58, 372, 22);
 	if (result == -1)
 	{
+		// Display traversal instructions or numerical questions.
 		if (stage < 2)
 		{
 			text(window, stage == 0 ? "BFS: explore level by level." : "DFS: explore depth first.", 58, 402, 19);
@@ -1130,6 +1199,7 @@ void GameplayScreen::drawScout(RenderWindow& window, Vector2f mouse)
 			stepButton.draw(window, font);
 			runButton.draw(window, font);
 		}
+		// Show the queue or stack and completed traversal order.
 		ink(window, stage == 0 ? "Queue (front to rear)" : "DFS stack (root to top)", 1210, 370, 22);
 		ink(window, scout.frontier(graph), 1210, 405, 24);
 		ink(window, "Traversal order", 1210, 455, 22);
@@ -1176,6 +1246,7 @@ void GameplayScreen::drawScout(RenderWindow& window, Vector2f mouse)
 
 // Shared by both Act 4 levels. First the heat check (too many mistakes means defeat),
 // then the victory check. Stars depend only on mistakes: 0 -> 3 stars, 1 -> 2 stars, more -> 1 star.
+// Acts 4-5: check defeat or successful completion.
 void GameplayScreen::endCheck(bool levelSolved)
 {
 	if (mistakes() * manager.getLevel().mistakePenalty >= manager.getLevel().maxHeat)
@@ -1200,6 +1271,7 @@ void GameplayScreen::endCheck(bool levelSolved)
 	}
 }
 
+// Level 4.1: handle scheduling decisions.
 void GameplayScreen::scheduleClick(Vector2f mouse)
 {
 	if (result != -1)
@@ -1258,6 +1330,7 @@ void GameplayScreen::scheduleClick(Vector2f mouse)
 	endCheck(false);
 }
 
+// Level 4.2: handle team assignments and odd-cycle selection.
 void GameplayScreen::crewClick(Vector2f mouse)
 {
 	if (result != -1)
@@ -1321,6 +1394,7 @@ void GameplayScreen::crewClick(Vector2f mouse)
 	}
 }
 
+// Level 4.1: display Kahn algorithm state.
 void GameplayScreen::drawSchedule(RenderWindow& window, Vector2f mouse)
 {
 	const Graph& graph = manager.getGraph();
@@ -1406,6 +1480,7 @@ void GameplayScreen::drawSchedule(RenderWindow& window, Vector2f mouse)
 	}
 }
 
+// Level 4.2: display teams and conflicts.
 void GameplayScreen::drawCrew(RenderWindow& window, Vector2f mouse)
 {
 	const Graph& graph = manager.getGraph();
@@ -1508,6 +1583,7 @@ void GameplayScreen::drawCrew(RenderWindow& window, Vector2f mouse)
 // The rules live in WeakPointChallenge and FlowChallenge. This code only turns clicks into
 // calls to those classes and draws the result.
 
+// Level 5.1: select bridges or articulation points.
 void GameplayScreen::weakClick(Vector2f mouse)
 {
 	if (result != -1)
@@ -1571,6 +1647,7 @@ void GameplayScreen::weakClick(Vector2f mouse)
 	}
 }
 
+// Level 5.2: build augmenting paths and finish the flow mission.
 void GameplayScreen::flowClick(Vector2f mouse)
 {
 	if (result != -1)
@@ -1648,6 +1725,7 @@ void GameplayScreen::flowClick(Vector2f mouse)
 	endCheck(false);
 }
 
+// Level 5.1: display removal selections and LowLink values.
 void GameplayScreen::drawWeak(RenderWindow& window, Vector2f mouse)
 {
 	const Graph& graph = manager.getGraph();
@@ -1735,6 +1813,7 @@ void GameplayScreen::drawWeak(RenderWindow& window, Vector2f mouse)
 	}
 }
 
+// Level 5.2: display flow and residual network records.
 void GameplayScreen::drawFlow(RenderWindow& window, Vector2f mouse)
 {
 	const Graph& graph = manager.getGraph();
@@ -1857,192 +1936,209 @@ void GameplayScreen::drawFlow(RenderWindow& window, Vector2f mouse)
 	}
 }
 
+// Act 2 (Student 1): identify Dijkstra or Bellman-Ford.
 bool GameplayScreen::routing() const
 {
- return manager.getLevel().act == 2;
+	return manager.getLevel().act == 2;
 }
+// Act 2: validate a vertex or edge and update highlights and results.
 void GameplayScreen::routeStep(int id)
 {
- const Graph& graph = manager.getGraph();
- bool negative = manager.getLevel().level == 2;
- int stage = (manager.getLevel().level == 2 ? bellmanChallenge.getStage() : dijkstraChallenge.getStage());
- int previous = (manager.getLevel().level == 2 ? 0 : dijkstraChallenge.getCurrent());
- bool correct = (manager.getLevel().level == 2 ? bellmanChallenge.choose(graph, id) : dijkstraChallenge.choose(graph, id));
- if (correct)
- {
-  if (negative)
-  {
-   for (int i = 0; i < graph.getEdgeCount(); i++) { edges[i] = i == id; }
-   playSound(AudioManager::BUTTON_CLICK);
-  }
-  else
-  {
-   vertices[id] = true;
-   if (stage == 0 && (manager.getLevel().level == 2 ? bellmanChallenge.getParentEdge(id) : dijkstraChallenge.getParentEdge(id)) >= 0) { edges[(manager.getLevel().level == 2 ? bellmanChallenge.getParentEdge(id) : dijkstraChallenge.getParentEdge(id))] = true; }
-   if (stage == 1)
-   {
-    for (const AdjNode* n = graph.getNeighbours(previous); n != NULL; n = n->next)
-    {
-     if (n->vertexId == id)
-     {
-      edges[n->edgeId] = true;
-      break;
-     }
-    }
-   }
-   playSound(AudioManager::CHEST_OPENING);
-   if (stage == 0 && (manager.getLevel().level == 2 ? bellmanChallenge.getStage() : dijkstraChallenge.getStage()) == 1)
-   {
-    clearSelection();
-    vertices[0] = true;
-   }
-  }
-  feedback = negative ? "Edge checked. Inspect the updated distances." : "Correct selection. Continue the mission.";
- }
- else { feedback = "Incorrect choice. Check the state panel."; }
- if ((manager.getLevel().level == 2 ? bellmanChallenge.getStage() : dijkstraChallenge.getStage()) != 0) { autoRunning = false; runButton.setLabel("Run"); }
- int heat = mistakes() + (negative ? 0 : dijkstraChallenge.getCost());
- if (heat >= manager.getLevel().maxHeat)
- {
-  result = 0; showResult = true; autoRunning = false; playSound(AudioManager::DEFEAT);
- }
- else if ((manager.getLevel().level == 2 ? bellmanChallenge.finished() : dijkstraChallenge.finished()))
- {
-  result = dijkstraChallenge.getCost() == dijkstraChallenge.getReference() && mistakes() == 0 ? 3 : (dijkstraChallenge.getCost() * 4 <= dijkstraChallenge.getReference() * 5 && mistakes() <= 1 ? 2 : 1);
-  if (result > 3 - assistance) { result = 3 - assistance; }
-  showResult = true; playSound(AudioManager::VICTORY);
- }
- else if (!correct) { playSound(AudioManager::ALARM); }
+	const Graph& graph = manager.getGraph();
+	// Level 2.2 uses edges; Level 2.1 uses vertices.
+	bool negative = manager.getLevel().level == 2;
+	int stage = (manager.getLevel().level == 2 ? bellmanChallenge.getStage() : dijkstraChallenge.getStage());
+	int previous = (manager.getLevel().level == 2 ? 0 : dijkstraChallenge.getCurrent());
+	bool correct = (manager.getLevel().level == 2 ? bellmanChallenge.choose(graph, id) : dijkstraChallenge.choose(graph, id));
+	if (correct)
+	{
+		// Bellman-Ford: highlight only the examined edge.
+		if (negative)
+		{
+			for (int i = 0; i < graph.getEdgeCount(); i++) { edges[i] = i == id; }
+			playSound(AudioManager::BUTTON_CLICK);
+		}
+		else
+		{
+			vertices[id] = true;
+			if (stage == 0 && (manager.getLevel().level == 2 ? bellmanChallenge.getParentEdge(id) : dijkstraChallenge.getParentEdge(id)) >= 0) { edges[(manager.getLevel().level == 2 ? bellmanChallenge.getParentEdge(id) : dijkstraChallenge.getParentEdge(id))] = true; }
+			// Dijkstra: highlight the street actually travelled.
+			if (stage == 1)
+			{
+				for (const AdjNode* n = graph.getNeighbours(previous); n != NULL; n = n->next)
+				{
+					if (n->vertexId == id)
+					{
+						edges[n->edgeId] = true;
+						break;
+					}
+				}
+			}
+			playSound(AudioManager::CHEST_OPENING);
+			// Dijkstra: reset highlights when route reconstruction begins.
+			if (stage == 0 && (manager.getLevel().level == 2 ? bellmanChallenge.getStage() : dijkstraChallenge.getStage()) == 1)
+			{
+				clearSelection();
+				vertices[0] = true;
+			}
+		}
+		feedback = negative ? "Edge checked. Inspect the updated distances." : "Correct selection. Continue the mission.";
+	}
+	else { feedback = "Incorrect choice. Check the state panel."; }
+	if ((manager.getLevel().level == 2 ? bellmanChallenge.getStage() : dijkstraChallenge.getStage()) != 0) { autoRunning = false; runButton.setLabel("Run"); }
+	// Only Dijkstra travel cost contributes to heat.
+	int heat = mistakes() + (negative ? 0 : dijkstraChallenge.getCost());
+	if (heat >= manager.getLevel().maxHeat)
+	{
+		result = 0; showResult = true; autoRunning = false; playSound(AudioManager::DEFEAT);
+	}
+	else if ((manager.getLevel().level == 2 ? bellmanChallenge.finished() : dijkstraChallenge.finished()))
+	{
+		result = dijkstraChallenge.getCost() == dijkstraChallenge.getReference() && mistakes() == 0 ? 3 : (dijkstraChallenge.getCost() * 4 <= dijkstraChallenge.getReference() * 5 && mistakes() <= 1 ? 2 : 1);
+		if (result > 3 - assistance) { result = 3 - assistance; }
+		showResult = true; playSound(AudioManager::VICTORY);
+	}
+	else if (!correct) { playSound(AudioManager::ALARM); }
 }
+// Act 2: handle guided controls, graph selections and cycle answers.
 void GameplayScreen::routeClick(Vector2f mouse)
 {
- bool negative = manager.getLevel().level == 2;
- const Graph& graph = manager.getGraph();
- if ((manager.getLevel().level == 2 ? bellmanChallenge.getStage() : dijkstraChallenge.getStage()) == 0)
- {
-  if (runButton.contains(mouse))
-  {
-   autoRunning = !autoRunning;
-   runButton.setLabel(autoRunning ? "Pause" : "Run");
-   if (autoRunning) { assistance = 2; traversalClock.restart(); }
-   playSound(AudioManager::BUTTON_CLICK);
-   return;
-  }
-  if (autoRunning) { return; }
-  if (stepButton.contains(mouse))
-  {
-   if (assistance == 0) { assistance = 1; }
-   routeStep((manager.getLevel().level == 2 ? bellmanChallenge.expected(graph) : dijkstraChallenge.expected(graph)));
-   return;
-  }
- }
- if (negative && (manager.getLevel().level == 2 ? bellmanChallenge.getStage() : dijkstraChallenge.getStage()) == 1)
- {
-  for (int i = 0; i < 2; i++)
-  {
-   if (answers[i].contains(mouse)) { answer = i; playSound(AudioManager::BUTTON_CLICK); }
-  }
-  if (submit.contains(mouse) && answer >= 0)
-  {
-   if (bellmanChallenge.submitCycle(answer == 1))
-   {
-    result = mistakes() == 0 ? 3 : mistakes() == 1 ? 2 : 1;
-    if (result > 3 - assistance) { result = 3 - assistance; }
-    showResult = true; playSound(AudioManager::VICTORY);
-   }
-   else if (mistakes() >= manager.getLevel().maxHeat) { result = 0; showResult = true; playSound(AudioManager::DEFEAT); }
-   else { feedback = "Incorrect cycle conclusion."; playSound(AudioManager::ALARM); }
-  }
-  return;
- }
- int id = negative ? renderer.pickEdge(graph, mouse) : renderer.pickVertex(graph, mouse);
- if (id >= 0) { routeStep(id); }
+	bool negative = manager.getLevel().level == 2;
+	const Graph& graph = manager.getGraph();
+	// Guided controls are available during algorithm execution.
+	if ((manager.getLevel().level == 2 ? bellmanChallenge.getStage() : dijkstraChallenge.getStage()) == 0)
+	{
+		if (runButton.contains(mouse))
+		{
+			autoRunning = !autoRunning;
+			runButton.setLabel(autoRunning ? "Pause" : "Run");
+			if (autoRunning) { assistance = 2; traversalClock.restart(); }
+			playSound(AudioManager::BUTTON_CLICK);
+			return;
+		}
+		if (autoRunning) { return; }
+		if (stepButton.contains(mouse))
+		{
+			if (assistance == 0) { assistance = 1; }
+			routeStep((manager.getLevel().level == 2 ? bellmanChallenge.expected(graph) : dijkstraChallenge.expected(graph)));
+			return;
+		}
+	}
+	// Bellman-Ford: submit the negative-cycle conclusion.
+	if (negative && (manager.getLevel().level == 2 ? bellmanChallenge.getStage() : dijkstraChallenge.getStage()) == 1)
+	{
+		for (int i = 0; i < 2; i++)
+		{
+			if (answers[i].contains(mouse)) { answer = i; playSound(AudioManager::BUTTON_CLICK); }
+		}
+		if (submit.contains(mouse) && answer >= 0)
+		{
+			if (bellmanChallenge.submitCycle(answer == 1))
+			{
+				result = mistakes() == 0 ? 3 : mistakes() == 1 ? 2 : 1;
+				if (result > 3 - assistance) { result = 3 - assistance; }
+				showResult = true; playSound(AudioManager::VICTORY);
+			}
+			else if (mistakes() >= manager.getLevel().maxHeat) { result = 0; showResult = true; playSound(AudioManager::DEFEAT); }
+			else { feedback = "Incorrect cycle conclusion."; playSound(AudioManager::ALARM); }
+		}
+		return;
+	}
+	// Pick an edge for Bellman-Ford or a vertex for Dijkstra.
+	int id = negative ? renderer.pickEdge(graph, mouse) : renderer.pickVertex(graph, mouse);
+	if (id >= 0) { routeStep(id); }
 }
+// Act 2: display weighted streets and tentative distances.
 void GameplayScreen::drawRoute(RenderWindow& window, Vector2f mouse)
 {
- const Graph& graph = manager.getGraph();
- bool negative = manager.getLevel().level == 2;
- int stage = (manager.getLevel().level == 2 ? bellmanChallenge.getStage() : dijkstraChallenge.getStage());
- panel(window, missionTexture, missionLoaded, 18, 210, 380, 520);
- centered(window, "MISSION", 208, 345, 27);
- text(window, negative ? "Bellman-Ford" : "Dijkstra", 58, 372, 24);
- if (stage == 0)
- {
-  text(window, negative ? "Relax edges in numbered order." : "Choose smallest unsettled distance.", 58, 410, 18);
-  text(window, negative ? (bellmanChallenge.getPass() == 6 ? string("Negative cycle detection") : "Relaxation pass: " + intToString(bellmanChallenge.getPass()) + " / 5") : "Start at A; destination F.", 58, 455, 20);
- }
- else if (negative)
- {
-  text(window, "Reachable negative cycle?", 58, 402, 20);
-  for (int i = 0; i < 2; i++)
-  {
-   answers[i].setSelected(answer == i); answers[i].updateHover(mouse);
-   if (fontLoaded) { answers[i].draw(window, font); }
-  }
-  text(window, "0 = No, 1 = Yes", 58, 495, 20);
-  submit.updateHover(mouse);
-  if (fontLoaded) { submit.draw(window, font); }
- }
- else
- {
-  text(window, "Reconstruct the route A to F.", 58, 410, 20);
-  text(window, "Current: " + graph.getVertex((manager.getLevel().level == 2 ? 0 : dijkstraChallenge.getCurrent()))->label, 58, 450, 20);
-  text(window, "Travel cost: " + intToString(dijkstraChallenge.getCost()), 58, 485, 20);
- }
- text(window, "Mistakes: " + intToString(mistakes()), 58, 610, 21);
- centered(window, "WEIGHTED STREET NETWORK", 800, 245, 25);
- int states[50];
- string labels[250];
- for (int v = 0; v < graph.getVertexCount(); v++)
- {
-  states[v] = vertices[v] ? 1 : 0;
- }
- for (int e = 0; e < graph.getEdgeCount(); e++)
- {
-  labels[e] = (negative ? intToString(e + 1) + ":" : "") + intToString(graph.getEdge(e)->weight);
- }
- renderer.drawStates(window, graph, states, edges, mouse, NULL, labels, false, hoveredEdge(window, mouse, negative && stage == 0));
- plaque(window, 510, 686, 580, 62);
- centered(window, "DIRECTED WEIGHTED GRAPH", 800, 703, 23);
- centered(window, negative ? "Negative weights do not reduce heat" : "Travel cost adds heat", 800, 731, 18);
- panel(window, logTexture, logLoaded, 1155, 210, 430, 560);
- centered(window, "ROUTE RECORDS", 1390, 281, 24);
- if (stage == 0)
- {
-  stepButton.setVisible(!autoRunning); runButton.setVisible(true);
-  stepButton.updateHover(mouse); runButton.updateHover(mouse);
-  if (fontLoaded) { stepButton.draw(window, font); runButton.draw(window, font); }
- }
- // Align each column using the actual text bounds.
- if (fontLoaded)
- {
-  inkCentered(window, "Vertex", 1250, 390, 20);
-  inkCentered(window, "Distance", 1365, 390, 20);
-  inkCentered(window, "State", 1480, 390, 20);
-  for (int i = 0; i < graph.getVertexCount(); i++)
-  {
-   float y = 425 + i * 32;
-   inkCentered(window, graph.getVertex(i)->label, 1250, y, 22);
-   inkCentered(window, (manager.getLevel().level == 2 ? bellmanChallenge.getDistance(i) : dijkstraChallenge.getDistance(i)) == 1000000000 ? "INF" : intToString((manager.getLevel().level == 2 ? bellmanChallenge.getDistance(i) : dijkstraChallenge.getDistance(i))), 1365, y, 22);
-   inkCentered(window, negative ? "-" : dijkstraChallenge.isSettled(i) ? "Settled" : "Open", 1480, y, 20);
-  }
- }
- if (negative && stage == 0) { ink(window, bellmanChallenge.getPass() == 6 ? "Final cycle check" : "Relaxation pass", 1230, 650, 20); }
- plaque(window, 22, 790, 1135, 78);
- text(window, feedback, 45, 814, 21);
- restart.updateHover(mouse); back.updateHover(mouse);
- if (fontLoaded) { restart.draw(window, font); back.draw(window, font); }
- if (showResult) { drawResultPopup(window); }
+	const Graph& graph = manager.getGraph();
+	bool negative = manager.getLevel().level == 2;
+	int stage = (manager.getLevel().level == 2 ? bellmanChallenge.getStage() : dijkstraChallenge.getStage());
+	panel(window, missionTexture, missionLoaded, 18, 210, 380, 520);
+	centered(window, "MISSION", 208, 345, 27);
+	text(window, negative ? "Bellman-Ford" : "Dijkstra", 58, 372, 24);
+	// Display instructions for the current algorithm stage.
+	if (stage == 0)
+	{
+		text(window, negative ? "Relax edges in numbered order." : "Choose smallest unsettled distance.", 58, 410, 18);
+		text(window, negative ? (bellmanChallenge.getPass() == 6 ? string("Negative cycle detection") : "Relaxation pass: " + intToString(bellmanChallenge.getPass()) + " / 5") : "Start at A; destination F.", 58, 455, 20);
+	}
+	else if (negative)
+	{
+		text(window, "Reachable negative cycle?", 58, 402, 20);
+		for (int i = 0; i < 2; i++)
+		{
+			answers[i].setSelected(answer == i); answers[i].updateHover(mouse);
+			if (fontLoaded) { answers[i].draw(window, font); }
+		}
+		text(window, "0 = No, 1 = Yes", 58, 495, 20);
+		submit.updateHover(mouse);
+		if (fontLoaded) { submit.draw(window, font); }
+	}
+	else
+	{
+		text(window, "Reconstruct the route A to F.", 58, 410, 20);
+		text(window, "Current: " + graph.getVertex((manager.getLevel().level == 2 ? 0 : dijkstraChallenge.getCurrent()))->label, 58, 450, 20);
+		text(window, "Travel cost: " + intToString(dijkstraChallenge.getCost()), 58, 485, 20);
+	}
+	text(window, "Mistakes: " + intToString(mistakes()), 58, 610, 21);
+	centered(window, "WEIGHTED STREET NETWORK", 800, 245, 25);
+	// Prepare chest states and weighted edge labels.
+	int states[50];
+	string labels[250];
+	for (int v = 0; v < graph.getVertexCount(); v++)
+	{
+		states[v] = vertices[v] ? 1 : 0;
+	}
+	for (int e = 0; e < graph.getEdgeCount(); e++)
+	{
+		labels[e] = (negative ? intToString(e + 1) + ":" : "") + intToString(graph.getEdge(e)->weight);
+	}
+	renderer.drawStates(window, graph, states, edges, mouse, NULL, labels, false, hoveredEdge(window, mouse, negative && stage == 0));
+	plaque(window, 510, 686, 580, 62);
+	centered(window, "DIRECTED WEIGHTED GRAPH", 800, 703, 23);
+	centered(window, negative ? "Negative weights do not reduce heat" : "Travel cost adds heat", 800, 731, 18);
+	panel(window, logTexture, logLoaded, 1155, 210, 430, 560);
+	centered(window, "ROUTE RECORDS", 1390, 281, 24);
+	if (stage == 0)
+	{
+		stepButton.setVisible(!autoRunning); runButton.setVisible(true);
+		stepButton.updateHover(mouse); runButton.updateHover(mouse);
+		if (fontLoaded) { stepButton.draw(window, font); runButton.draw(window, font); }
+	}
+	// Align each column using the actual text bounds.
+	if (fontLoaded)
+	{
+		inkCentered(window, "Vertex", 1250, 390, 20);
+		inkCentered(window, "Distance", 1365, 390, 20);
+		inkCentered(window, "State", 1480, 390, 20);
+		for (int i = 0; i < graph.getVertexCount(); i++)
+		{
+			float y = 425 + i * 32;
+			inkCentered(window, graph.getVertex(i)->label, 1250, y, 22);
+			inkCentered(window, (manager.getLevel().level == 2 ? bellmanChallenge.getDistance(i) : dijkstraChallenge.getDistance(i)) == 1000000000 ? "INF" : intToString((manager.getLevel().level == 2 ? bellmanChallenge.getDistance(i) : dijkstraChallenge.getDistance(i))), 1365, y, 22);
+			inkCentered(window, negative ? "-" : dijkstraChallenge.isSettled(i) ? "Settled" : "Open", 1480, y, 20);
+		}
+	}
+	if (negative && stage == 0) { ink(window, bellmanChallenge.getPass() == 6 ? "Final cycle check" : "Relaxation pass", 1230, 650, 20); }
+	plaque(window, 22, 790, 1135, 78);
+	text(window, feedback, 45, 814, 21);
+	restart.updateHover(mouse); back.updateHover(mouse);
+	if (fontLoaded) { restart.draw(window, font); back.draw(window, font); }
+	if (showResult) { drawResultPopup(window); }
 }
 
+// Act 3 (Student 1): identify Kruskal or Prim.
 bool GameplayScreen::spanning() const
 {
 	return manager.getLevel().act == 3;
 }
 
+// Act 3: synchronize tree highlights and check the result.
 void GameplayScreen::mstFeedback(bool correct)
 {
 	const Graph& graph = manager.getGraph();
+	// Detect newly joined vertices for the chest-opening sound.
 	bool opened = false;
 	for (int i = 0; i < graph.getVertexCount(); i++)
 	{
@@ -2052,10 +2148,12 @@ void GameplayScreen::mstFeedback(bool correct)
 		}
 		vertices[i] = (manager.getLevel().level == 2 ? primChallenge.inTree(i) : kruskalChallenge.inTree(i));
 	}
+	// Synchronize accepted edge highlights.
 	for (int i = 0; i < graph.getEdgeCount(); i++)
 	{
 		edges[i] = (manager.getLevel().level == 2 ? primChallenge.isAccepted(i) : kruskalChallenge.isAccepted(i));
 	}
+	// Check heat exhaustion and final MST validity.
 	if ((manager.getLevel().level == 2 ? primChallenge.getMistakes() : kruskalChallenge.getMistakes()) >= manager.getLevel().maxHeat || ((manager.getLevel().level == 2 ? primChallenge.finished() : kruskalChallenge.finished()) && !(manager.getLevel().level == 2 ? primChallenge.success() : kruskalChallenge.success())))
 	{
 		result = 0;
@@ -2089,9 +2187,11 @@ void GameplayScreen::mstFeedback(bool correct)
 	}
 }
 
+// Act 3: handle edge selection and Kruskal accept/reject decisions.
 void GameplayScreen::mstClick(Vector2f mouse)
 {
 	const Graph& graph = manager.getGraph();
+	// Toggle timed guided execution.
 	if (runButton.contains(mouse))
 	{
 		autoRunning = !autoRunning;
@@ -2108,6 +2208,7 @@ void GameplayScreen::mstClick(Vector2f mouse)
 	{
 		return;
 	}
+	// Perform one guided MST decision.
 	if (stepButton.contains(mouse))
 	{
 		if (assistance == 0)
@@ -2117,6 +2218,7 @@ void GameplayScreen::mstClick(Vector2f mouse)
 		mstFeedback((manager.getLevel().level == 2 ? primChallenge.step(graph) : kruskalChallenge.step(graph)));
 		return;
 	}
+	// Kruskal only: resolve the pending edge before selecting another.
 	if ((manager.getLevel().level == 2 ? -1 : kruskalChallenge.getPending()) >= 0)
 	{
 		if (acceptEdge.contains(mouse) || rejectEdge.contains(mouse))
@@ -2125,6 +2227,7 @@ void GameplayScreen::mstClick(Vector2f mouse)
 		}
 		return;
 	}
+	// Select an eligible edge for the active MST algorithm.
 	int id = renderer.pickEdge(graph, mouse);
 	if (id >= 0)
 	{
@@ -2132,6 +2235,7 @@ void GameplayScreen::mstClick(Vector2f mouse)
 	}
 }
 
+// Act 3: display weights, components and tree records.
 void GameplayScreen::drawMST(RenderWindow& window, Vector2f mouse)
 {
 	const Graph& graph = manager.getGraph();
@@ -2155,6 +2259,7 @@ void GameplayScreen::drawMST(RenderWindow& window, Vector2f mouse)
 	text(window, "Mistakes: " + intToString(mistakes()), 58, 610, 21);
 	centered(window, "MINIMUM SPANNING TREE", 800, 245, 25);
 	renderer.draw(window, graph, vertices, edges, mouse, -2, hoveredEdge(window, mouse, (manager.getLevel().level == 2 ? -1 : kruskalChallenge.getPending()) < 0));
+	// Draw weights and accepted, rejected or pending markers.
 	for (int i = 0; i < graph.getEdgeCount(); i++)
 	{
 		const Edge* e = graph.getEdge(i);
@@ -2179,6 +2284,7 @@ void GameplayScreen::drawMST(RenderWindow& window, Vector2f mouse)
 		stepButton.draw(window, font);
 		runButton.draw(window, font);
 	}
+	// Kruskal shows component roots; Prim shows tree membership and keys.
 	inkCentered(window, "Vertex", 1250, 390, 20);
 	inkCentered(window, prim ? "Tree" : "Root", 1365, 390, 20);
 	inkCentered(window, prim ? "Key" : "State", 1480, 390, 20);
@@ -2187,6 +2293,7 @@ void GameplayScreen::drawMST(RenderWindow& window, Vector2f mouse)
 		float y = 425 + i * 32;
 		inkCentered(window, graph.getVertex(i)->label, 1250, y, 22);
 		inkCentered(window, prim ? ((manager.getLevel().level == 2 ? primChallenge.inTree(i) : kruskalChallenge.inTree(i)) ? "In" : "Out") : graph.getVertex(kruskalChallenge.getRoot(i))->label, 1365, y, 22);
+		// Prim display key: cheapest edge from this vertex into the tree.
 		int key = 1000000000;
 		if (prim && !(manager.getLevel().level == 2 ? primChallenge.inTree(i) : kruskalChallenge.inTree(i)))
 		{
@@ -2217,6 +2324,7 @@ void GameplayScreen::drawMST(RenderWindow& window, Vector2f mouse)
 }
 
 // Guided decisions for Acts 4 and 5 use the same validation and feedback as manual play.
+// Acts 4-5: handle Step and Run controls.
 bool GameplayScreen::guidedClick(Vector2f mouse)
 {
 	if (runButton.contains(mouse))
@@ -2247,6 +2355,7 @@ bool GameplayScreen::guidedClick(Vector2f mouse)
 	return false;
 }
 
+// Acts 4-5: render guided controls.
 void GameplayScreen::drawGuided(RenderWindow& window, Vector2f mouse)
 {
 	stepButton.setVisible(!autoRunning && result == -1);
@@ -2260,6 +2369,7 @@ void GameplayScreen::drawGuided(RenderWindow& window, Vector2f mouse)
 	}
 }
 
+// Acts 4-5: execute the next guided decision.
 void GameplayScreen::guidedStep()
 {
 	const Graph& graph = manager.getGraph();
@@ -2268,11 +2378,11 @@ void GameplayScreen::guidedStep()
 		int v = schedule.getReadyVertex(graph, 0);
 		if (schedule.getReadyCount(graph) > 0 && graph.isValidVertex(v))
 		{
-			scheduleClick({graph.getVertex(v)->x, graph.getVertex(v)->y});
+			scheduleClick({ graph.getVertex(v)->x, graph.getVertex(v)->y });
 		}
 		else
 		{
-			scheduleClick({205, 570});
+			scheduleClick({ 205, 570 });
 		}
 	}
 	else if (crewing())
@@ -2283,11 +2393,11 @@ void GameplayScreen::guidedStep()
 			{
 				if (crew.getTeam(v) != crew.getReferenceTeam(v))
 				{
-					crewClick({graph.getVertex(v)->x, graph.getVertex(v)->y});
+					crewClick({ graph.getVertex(v)->x, graph.getVertex(v)->y });
 					return;
 				}
 			}
-			crewClick({205, 514});
+			crewClick({ 205, 514 });
 		}
 		else
 		{
@@ -2299,7 +2409,7 @@ void GameplayScreen::guidedStep()
 				{
 					for (int c = b + 1; c < graph.getVertexCount(); c++)
 					{
-						if (graph.hasEdge(a,b) && graph.hasEdge(b,c) && graph.hasEdge(c,a))
+						if (graph.hasEdge(a, b) && graph.hasEdge(b, c) && graph.hasEdge(c, a))
 						{
 							for (int e = 0; e < graph.getEdgeCount(); e++)
 							{
@@ -2315,7 +2425,7 @@ void GameplayScreen::guidedStep()
 									return;
 								}
 							}
-							crewClick({205, 570});
+							crewClick({ 205, 570 });
 							return;
 						}
 					}
@@ -2345,18 +2455,18 @@ void GameplayScreen::guidedStep()
 				bool correct = WeakPointChallenge::isArticulationByRemoval(graph, v);
 				if (vertices[v] != correct)
 				{
-					weakClick({graph.getVertex(v)->x, graph.getVertex(v)->y});
+					weakClick({ graph.getVertex(v)->x, graph.getVertex(v)->y });
 					return;
 				}
 			}
 		}
-		weakClick({205, 570});
+		weakClick({ 205, 570 });
 	}
 	else if (flowing())
 	{
 		if (flow.isVerified())
 		{
-			flowClick({205, 570});
+			flowClick({ 205, 570 });
 			return;
 		}
 		int source = manager.getLevel().source, sink = manager.getLevel().destination;
@@ -2393,7 +2503,7 @@ void GameplayScreen::guidedStep()
 		if (parent[sink] == -1)
 		{
 			flow.clearPath();
-			flowClick({205, 570});
+			flowClick({ 205, 570 });
 			return;
 		}
 		int count = 0;
@@ -2415,12 +2525,13 @@ void GameplayScreen::guidedStep()
 		if (length < count)
 		{
 			int v = path[count - 1 - length];
-			flowClick({graph.getVertex(v)->x, graph.getVertex(v)->y});
+			flowClick({ graph.getVertex(v)->x, graph.getVertex(v)->y });
 		}
 	}
 }
 
 // Use the same hit test as edge selection, without changing the selected edges.
+// Shared: identify an eligible hovered street.
 int GameplayScreen::hoveredEdge(RenderWindow& window, Vector2f mouse, bool enabled, bool vertexPriority) const
 {
 	if (!enabled || showResult || result != -1 || autoRunning || !window.hasFocus() || !window.getViewport(window.getView()).contains(Mouse::getPosition(window)))

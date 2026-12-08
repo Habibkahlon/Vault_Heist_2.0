@@ -9,7 +9,6 @@ void Dijkstra::run(const Graph& graph, int source, AlgorithmState& state)
 	for (int i = 0; i < MAX_VERTICES; i++)
 	{
 		distance[i] = INF;
-		parent[i] = -1;
 		parentEdge[i] = -1;
 	}
 
@@ -64,7 +63,6 @@ void Dijkstra::run(const Graph& graph, int source, AlgorithmState& state)
 				if (newDistance < distance[neighbor])
 				{
 					distance[neighbor] = (int)newDistance;
-					parent[neighbor] = curr;
 					parentEdge[neighbor] = edgeId;
 
 					// Update the MinHeap
@@ -114,16 +112,6 @@ int Dijkstra::getDistance(int vertex) const
 	}
 
 	return distance[vertex];
-}
-
-int Dijkstra::getParent(int vertex) const
-{
-	if (vertex < 0 || vertex >= MAX_VERTICES)
-	{
-		return -1;
-	}
-
-	return parent[vertex];
 }
 
 int Dijkstra::getParentEdge(int vertex) const

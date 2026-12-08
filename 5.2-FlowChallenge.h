@@ -3,7 +3,7 @@
 #include <string>
 using namespace std;
 
-// Level 5.2 "Escape Capacity": the rules of the level, with no drawing and no mouse code.
+// Level 5.2 "Escape Capacity": the rules of the level.
 // The network is directed. Every street has a capacity (the most flow it can carry) and a flow
 // (how much it carries now). The player builds AUGMENTING PATHS from the source S to the sink T:
 //   - a step from X to Y needs spare capacity on street X -> Y        (a forward step), or

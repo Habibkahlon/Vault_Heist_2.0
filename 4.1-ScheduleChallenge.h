@@ -3,7 +3,7 @@
 #include <string>
 using namespace std;
 
-// Level 4.1 "Schedule the Heist": the rules of the level, with no drawing and no mouse code.
+// Level 4.1 "Schedule the Heist": the rules of the level,
 // Every directed edge u -> v means "task u must be finished before task v can start".
 //
 // Round 1: the plan is a DAG. The player schedules every task in a valid order.
@@ -38,7 +38,7 @@ public:
 	bool choose(const Graph& graph, int vertex);
 	bool declareImpossible();
 
-	// State for the side panel (Kahn's algorithm: in-degree table and queue)
+	// State for the side panel (Kahn's algorithm: in degree table and queue)
 	int getRemainingInDegree(const Graph& graph, int vertex) const;
 	int getReadyCount(const Graph& graph) const;
 	int getReadyVertex(const Graph& graph, int index) const;

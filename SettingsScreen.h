@@ -252,14 +252,14 @@ public:
 	{
 		sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
 		bool hover = inside(mouse.x, mouse.y, x, 745, width, 57);
-		rectangle(window, x, 745, width, 57, hover ? sf::Color(91, 62, 39) : sf::Color(45, 25, 62), sf::Color(195, 151, 71));
+		rectangle(window, x, 745, width, 57, hover ? sf::Color(46, 116, 115, 235) : sf::Color(25, 68, 77, 235), sf::Color(195, 151, 71));
 		label(window, text, 23, x + width / 2, 762, sf::Color(248, 222, 161), true);
 	}
 
 	void helpSection(sf::RenderWindow& window, float x, float y, const std::string& heading,
 		const std::string& first, const std::string& second, const std::string& third, const std::string& fourth)
 	{
-		rectangle(window, x, y, 550, 220, sf::Color(38, 24, 53, 240), sf::Color(139, 101, 56));
+		rectangle(window, x, y, 550, 220, sf::Color(17, 34, 45, 220), sf::Color(195, 151, 71));
 		label(window, heading, 25, x + 20, y + 17, sf::Color(246, 210, 130));
 		label(window, first, 19, x + 20, y + 66, sf::Color(233, 218, 183));
 		label(window, second, 19, x + 20, y + 99, sf::Color(233, 218, 183));
@@ -269,7 +269,7 @@ public:
 
 	void drawControls(sf::RenderWindow& window)
 	{
-		rectangle(window, 185, 70, 1230, 760, sf::Color(23, 13, 39, 248), sf::Color(195, 151, 71));
+		rectangle(window, 185, 70, 1230, 760, sf::Color(5, 22, 32, 221), sf::Color(195, 151, 71));
 		label(window, showingGuide ? "HOW TO PLAY" : "GAME CONTROLS", 43, 800, 95, sf::Color(246, 210, 130), true);
 		if (!showingGuide)
 		{

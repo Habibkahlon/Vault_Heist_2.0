@@ -3,7 +3,7 @@
 #include <string>
 using namespace std;
 
-// Level 5.1 "Find the Weak Point": the rules of the level, with no drawing and no mouse code.
+// Level 5.1 "Find the Weak Point": 
 // A weak point is something whose removal splits the network into more connected pieces:
 //   a street whose removal does this is a BRIDGE, a district whose removal does this is an ARTICULATION POINT.
 //
